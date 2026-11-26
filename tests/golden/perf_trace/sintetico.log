@@ -1,0 +1,16 @@
+2026-11-18 10:00:00.100 [11111111111111111111111111111111] [Tcli --> DB  ] --- Tcli:> Start executing statement: SELECT T0."CardCode", T0."CardName"
+FROM "OCRD" T0
+WHERE T0."CardName" = 'Cliente Secreto S.L.' AND T0."Balance" > 12345.67 AND T0."CardCode" IN ('C001', 'C002')
+2026-11-18 10:00:00.250 [11111111111111111111111111111111] [Tcli <-- DB  ] --- Tcli:> Finished executing statement: SELECT T0."CardCode", T0."CardName"
+FROM "OCRD" T0
+WHERE T0."CardName" = 'Cliente Secreto S.L.' AND T0."Balance" > 12345.67 AND T0."CardCode" IN ('C001', 'C002') in [ 150 ]ms
+2026-11-18 10:00:01.000 [22222222222222222222222222222222] [Tcli --> DB  ] --- Tcli:> Start executing function: Method=DaoOCRD.getByCode(..), Args=[C001, SECRETO]
+2026-11-18 10:00:01.010 [22222222222222222222222222222222] [Tcli --> DB  ] --- Tcli:> Start executing statement: select * from OCRD where CardCode = ?
+2026-11-18 10:00:01.030 [22222222222222222222222222222222] [Tcli <-- DB  ] --- Tcli:> Finished executing statement: select * from OCRD where CardCode = ?  in [ 20 ]ms
+2026-11-18 10:00:01.040 [22222222222222222222222222222222] [Tcli <-- DB  ] --- Tcli:> Finished executing function DaoOCRD.getByCode(..) in [ 40 ]ms
+2026-11-18 10:00:02.000 [33333333333333333333333333333333] [Tcli --> Svcl] --- Tcli:> Start executing function: Method=OCRDFeign.get(..), URL=GET /CRD/o/{id}?$filter=CardName eq 'Secreto'&token=ABC
+2026-11-18 10:00:02.100 [33333333333333333333333333333333] [Tcli <-- Svcl] --- Tcli:> Finished executing function OCRDFeign.get(..) in [ 100 ]ms
+2026-11-18 10:00:03.000 [44444444444444444444444444444444] [Tcli --> Svcl] --- Tcli:> Start executing function: Method=OCRDFeign.get(..), URL=GET /CRD/o/{id}
+2026-11-18 10:00:03.010 [44444444444444444444444444444444] [Tcli --> Svcl] --- Tcli:> Start executing function: Method=OCRDFeign.get(..), URL=GET /CRD/o/{id}
+2026-11-18 10:00:03.100 [44444444444444444444444444444444] [Tcli <-- Svcl] --- Tcli:> Finished executing function OCRDFeign.get(..) in [ 100 ]ms
+2026-11-18 10:00:03.200 [44444444444444444444444444444444] [Tcli <-- Svcl] --- Tcli:> Finished executing function OCRDFeign.get(..) in [ 190 ]ms

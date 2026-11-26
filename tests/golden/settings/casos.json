@@ -1,0 +1,802 @@
+[
+ {
+  "nombre": "defectos",
+  "fichero": null,
+  "ops": [],
+  "inicial": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 1024,
+   "detector_aliases": {}
+  },
+  "migrated": null,
+  "resultados": [],
+  "final": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 1024,
+   "detector_aliases": {}
+  },
+  "persistido": null
+ },
+ {
+  "nombre": "fichero_vacio_objeto",
+  "fichero": {},
+  "ops": [],
+  "inicial": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 1024,
+   "detector_aliases": {}
+  },
+  "migrated": "retention_seconds 0 -> 2592000",
+  "resultados": [],
+  "final": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 1024,
+   "detector_aliases": {}
+  },
+  "persistido": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 1024,
+   "detector_aliases": {}
+  }
+ },
+ {
+  "nombre": "legado_cero",
+  "fichero": {
+   "poll_interval_seconds": 10,
+   "retention_seconds": 0,
+   "purge_interval_seconds": 300
+  },
+  "ops": [],
+  "inicial": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 1024,
+   "detector_aliases": {}
+  },
+  "migrated": "retention_seconds 0 -> 2592000",
+  "resultados": [],
+  "final": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 1024,
+   "detector_aliases": {}
+  },
+  "persistido": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 1024,
+   "detector_aliases": {}
+  }
+ },
+ {
+  "nombre": "legado_sin_retencion",
+  "fichero": {
+   "detector_aliases": {
+    "a": "A"
+   }
+  },
+  "ops": [],
+  "inicial": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 1024,
+   "detector_aliases": {
+    "a": "A"
+   }
+  },
+  "migrated": "retention_seconds 0 -> 2592000",
+  "resultados": [],
+  "final": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 1024,
+   "detector_aliases": {
+    "a": "A"
+   }
+  },
+  "persistido": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 1024,
+   "detector_aliases": {
+    "a": "A"
+   }
+  }
+ },
+ {
+  "nombre": "valido",
+  "fichero": {
+   "retention_seconds": 3600,
+   "purge_interval_seconds": 7,
+   "max_db_mb": 100,
+   "poll_interval_seconds": 2.5,
+   "detector_aliases": {
+    "srv": " Servidor "
+   }
+  },
+  "ops": [],
+  "inicial": {
+   "poll_interval_seconds": 2.5,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 3600,
+   "purge_interval_seconds": 7,
+   "max_db_mb": 100,
+   "detector_aliases": {
+    "srv": "Servidor"
+   }
+  },
+  "migrated": null,
+  "resultados": [],
+  "final": {
+   "poll_interval_seconds": 2.5,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 3600,
+   "purge_interval_seconds": 7,
+   "max_db_mb": 100,
+   "detector_aliases": {
+    "srv": "Servidor"
+   }
+  },
+  "persistido": {
+   "retention_seconds": 3600,
+   "purge_interval_seconds": 7,
+   "max_db_mb": 100,
+   "poll_interval_seconds": 2.5,
+   "detector_aliases": {
+    "srv": " Servidor "
+   }
+  }
+ },
+ {
+  "nombre": "valores_invalidos_en_fichero",
+  "fichero": {
+   "retention_seconds": 10,
+   "purge_interval_seconds": "x",
+   "max_db_mb": -4
+  },
+  "ops": [],
+  "inicial": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 0,
+   "detector_aliases": {}
+  },
+  "migrated": null,
+  "resultados": [],
+  "final": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 0,
+   "detector_aliases": {}
+  },
+  "persistido": {
+   "retention_seconds": 10,
+   "purge_interval_seconds": "x",
+   "max_db_mb": -4
+  }
+ },
+ {
+  "nombre": "update_ok",
+  "fichero": null,
+  "ops": [
+   {
+    "update": {
+     "retention_seconds": 7200
+    }
+   },
+   {
+    "update": {
+     "max_db_mb": 0,
+     "purge_interval_seconds": 1
+    }
+   },
+   {
+    "update": {
+     "poll_interval_seconds": 0.2
+    }
+   },
+   {
+    "update": {
+     "desconocida": 1
+    }
+   }
+  ],
+  "inicial": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 1024,
+   "detector_aliases": {}
+  },
+  "migrated": null,
+  "resultados": [
+   {
+    "ok": {
+     "poll_interval_seconds": 10,
+     "push_interval_seconds": 1.5,
+     "retention_seconds": 7200,
+     "purge_interval_seconds": 60,
+     "max_db_mb": 1024,
+     "detector_aliases": {}
+    }
+   },
+   {
+    "ok": {
+     "poll_interval_seconds": 10,
+     "push_interval_seconds": 1.5,
+     "retention_seconds": 7200,
+     "purge_interval_seconds": 5,
+     "max_db_mb": 0,
+     "detector_aliases": {}
+    }
+   },
+   {
+    "ok": {
+     "poll_interval_seconds": 1,
+     "push_interval_seconds": 1.5,
+     "retention_seconds": 7200,
+     "purge_interval_seconds": 5,
+     "max_db_mb": 0,
+     "detector_aliases": {}
+    }
+   },
+   {
+    "ok": {
+     "poll_interval_seconds": 1,
+     "push_interval_seconds": 1.5,
+     "retention_seconds": 7200,
+     "purge_interval_seconds": 5,
+     "max_db_mb": 0,
+     "detector_aliases": {}
+    }
+   }
+  ],
+  "final": {
+   "poll_interval_seconds": 1,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 7200,
+   "purge_interval_seconds": 5,
+   "max_db_mb": 0,
+   "detector_aliases": {}
+  },
+  "persistido": {
+   "poll_interval_seconds": 1,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 7200,
+   "purge_interval_seconds": 5,
+   "max_db_mb": 0,
+   "detector_aliases": {}
+  }
+ },
+ {
+  "nombre": "update_invalidos",
+  "fichero": null,
+  "ops": [
+   {
+    "update": {
+     "retention_seconds": 0
+    }
+   },
+   {
+    "update": {
+     "retention_seconds": -5
+    }
+   },
+   {
+    "update": {
+     "retention_seconds": 30
+    }
+   },
+   {
+    "update": {
+     "retention_seconds": 99999999
+    }
+   },
+   {
+    "update": {
+     "retention_seconds": "x"
+    }
+   },
+   {
+    "update": {
+     "retention_seconds": null
+    }
+   },
+   {
+    "update": {
+     "retention_seconds": true
+    }
+   },
+   {
+    "update": {
+     "retention_seconds": false
+    }
+   },
+   {
+    "update": {
+     "retention_seconds": []
+    }
+   },
+   {
+    "update": {
+     "retention_seconds": {}
+    }
+   },
+   {
+    "update": {
+     "retention_seconds": "inf"
+    }
+   },
+   {
+    "update": {
+     "retention_seconds": "nan"
+    }
+   },
+   {
+    "update": {
+     "retention_seconds": "7200"
+    }
+   },
+   {
+    "update": {
+     "retention_seconds": " 3600 "
+    }
+   },
+   {
+    "update": {
+     "retention_seconds": 60.9
+    }
+   },
+   {
+    "update": {
+     "retention_seconds": 2592000
+    }
+   },
+   {
+    "update": {
+     "retention_seconds": 31536001
+    }
+   }
+  ],
+  "inicial": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 1024,
+   "detector_aliases": {}
+  },
+  "migrated": null,
+  "resultados": [
+   {
+    "error": "retention_seconds must be > 0 (0 no longer means 'purge everything': use POST /api/history/clear)"
+   },
+   {
+    "error": "retention_seconds must be > 0 (0 no longer means 'purge everything': use POST /api/history/clear)"
+   },
+   {
+    "error": "retention_seconds must be between 60 and 31536000"
+   },
+   {
+    "error": "retention_seconds must be between 60 and 31536000"
+   },
+   {
+    "error": "retention_seconds must be numeric"
+   },
+   {
+    "error": "retention_seconds must be numeric"
+   },
+   {
+    "error": "retention_seconds must be between 60 and 31536000"
+   },
+   {
+    "error": "retention_seconds must be > 0 (0 no longer means 'purge everything': use POST /api/history/clear)"
+   },
+   {
+    "error": "retention_seconds must be numeric"
+   },
+   {
+    "error": "retention_seconds must be numeric"
+   },
+   {
+    "error": "retention_seconds is not a finite number"
+   },
+   {
+    "error": "retention_seconds is not a finite number"
+   },
+   {
+    "ok": {
+     "poll_interval_seconds": 10,
+     "push_interval_seconds": 1.5,
+     "retention_seconds": 7200,
+     "purge_interval_seconds": 60,
+     "max_db_mb": 1024,
+     "detector_aliases": {}
+    }
+   },
+   {
+    "ok": {
+     "poll_interval_seconds": 10,
+     "push_interval_seconds": 1.5,
+     "retention_seconds": 3600,
+     "purge_interval_seconds": 60,
+     "max_db_mb": 1024,
+     "detector_aliases": {}
+    }
+   },
+   {
+    "ok": {
+     "poll_interval_seconds": 10,
+     "push_interval_seconds": 1.5,
+     "retention_seconds": 60,
+     "purge_interval_seconds": 60,
+     "max_db_mb": 1024,
+     "detector_aliases": {}
+    }
+   },
+   {
+    "ok": {
+     "poll_interval_seconds": 10,
+     "push_interval_seconds": 1.5,
+     "retention_seconds": 2592000,
+     "purge_interval_seconds": 60,
+     "max_db_mb": 1024,
+     "detector_aliases": {}
+    }
+   },
+   {
+    "error": "retention_seconds must be between 60 and 31536000"
+   }
+  ],
+  "final": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 1024,
+   "detector_aliases": {}
+  },
+  "persistido": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 1024,
+   "detector_aliases": {}
+  }
+ },
+ {
+  "nombre": "update_otras_claves",
+  "fichero": null,
+  "ops": [
+   {
+    "update": {
+     "purge_interval_seconds": "abc"
+    }
+   },
+   {
+    "update": {
+     "max_db_mb": null
+    }
+   },
+   {
+    "update": {
+     "max_db_mb": "12.9"
+    }
+   },
+   {
+    "update": {
+     "poll_interval_seconds": "x"
+    }
+   },
+   {
+    "update": {
+     "purge_interval_seconds": 4.99
+    }
+   },
+   {
+    "update": {
+     "purge_interval_seconds": true
+    }
+   }
+  ],
+  "inicial": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 1024,
+   "detector_aliases": {}
+  },
+  "migrated": null,
+  "resultados": [
+   {
+    "error": "purge_interval_seconds must be numeric"
+   },
+   {
+    "error": "max_db_mb must be numeric"
+   },
+   {
+    "ok": {
+     "poll_interval_seconds": 10,
+     "push_interval_seconds": 1.5,
+     "retention_seconds": 2592000,
+     "purge_interval_seconds": 60,
+     "max_db_mb": 12,
+     "detector_aliases": {}
+    }
+   },
+   {
+    "error": "poll_interval_seconds must be numeric"
+   },
+   {
+    "ok": {
+     "poll_interval_seconds": 10,
+     "push_interval_seconds": 1.5,
+     "retention_seconds": 2592000,
+     "purge_interval_seconds": 5,
+     "max_db_mb": 12,
+     "detector_aliases": {}
+    }
+   },
+   {
+    "ok": {
+     "poll_interval_seconds": 10,
+     "push_interval_seconds": 1.5,
+     "retention_seconds": 2592000,
+     "purge_interval_seconds": 5,
+     "max_db_mb": 12,
+     "detector_aliases": {}
+    }
+   }
+  ],
+  "final": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 5,
+   "max_db_mb": 12,
+   "detector_aliases": {}
+  },
+  "persistido": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 5,
+   "max_db_mb": 12,
+   "detector_aliases": {}
+  }
+ },
+ {
+  "nombre": "update_atomico",
+  "fichero": null,
+  "ops": [
+   {
+    "update": {
+     "retention_seconds": 7200,
+     "max_db_mb": "mal"
+    }
+   },
+   {
+    "update": {}
+   }
+  ],
+  "inicial": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 1024,
+   "detector_aliases": {}
+  },
+  "migrated": null,
+  "resultados": [
+   {
+    "error": "max_db_mb must be numeric"
+   },
+   {
+    "ok": {
+     "poll_interval_seconds": 10,
+     "push_interval_seconds": 1.5,
+     "retention_seconds": 2592000,
+     "purge_interval_seconds": 60,
+     "max_db_mb": 1024,
+     "detector_aliases": {}
+    }
+   }
+  ],
+  "final": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 1024,
+   "detector_aliases": {}
+  },
+  "persistido": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 1024,
+   "detector_aliases": {}
+  }
+ },
+ {
+  "nombre": "alias",
+  "fichero": null,
+  "ops": [
+   {
+    "update": {
+     "detector_aliases": {
+      "srv-a": "  Servidor A ",
+      "srv-b": "   ",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+     }
+    }
+   },
+   {
+    "update": {
+     "detector_aliases": [
+      "x"
+     ]
+    }
+   },
+   {
+    "update": {
+     "detector_aliases": {
+      "n": 5,
+      "m": null
+     }
+    }
+   },
+   {
+    "update": {
+     "detector_aliases": {}
+    }
+   }
+  ],
+  "inicial": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 1024,
+   "detector_aliases": {}
+  },
+  "migrated": null,
+  "resultados": [
+   {
+    "ok": {
+     "poll_interval_seconds": 10,
+     "push_interval_seconds": 1.5,
+     "retention_seconds": 2592000,
+     "purge_interval_seconds": 60,
+     "max_db_mb": 1024,
+     "detector_aliases": {
+      "srv-a": "Servidor A",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+     }
+    }
+   },
+   {
+    "error": "detector_aliases must be an object {detector: alias}"
+   },
+   {
+    "ok": {
+     "poll_interval_seconds": 10,
+     "push_interval_seconds": 1.5,
+     "retention_seconds": 2592000,
+     "purge_interval_seconds": 60,
+     "max_db_mb": 1024,
+     "detector_aliases": {
+      "n": "5",
+      "m": "None"
+     }
+    }
+   },
+   {
+    "ok": {
+     "poll_interval_seconds": 10,
+     "push_interval_seconds": 1.5,
+     "retention_seconds": 2592000,
+     "purge_interval_seconds": 60,
+     "max_db_mb": 1024,
+     "detector_aliases": {}
+    }
+   }
+  ],
+  "final": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 1024,
+   "detector_aliases": {}
+  },
+  "persistido": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 1024,
+   "detector_aliases": {}
+  }
+ },
+ {
+  "nombre": "no_objeto",
+  "fichero": null,
+  "ops": [
+   {
+    "update": []
+   },
+   {
+    "update": 5
+   },
+   {
+    "update": "x"
+   }
+  ],
+  "inicial": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 1024,
+   "detector_aliases": {}
+  },
+  "migrated": null,
+  "resultados": [
+   {
+    "error": "expected a JSON object"
+   },
+   {
+    "error": "expected a JSON object"
+   },
+   {
+    "error": "expected a JSON object"
+   }
+  ],
+  "final": {
+   "poll_interval_seconds": 10,
+   "push_interval_seconds": 1.5,
+   "retention_seconds": 2592000,
+   "purge_interval_seconds": 60,
+   "max_db_mb": 1024,
+   "detector_aliases": {}
+  },
+  "persistido": null
+ }
+]

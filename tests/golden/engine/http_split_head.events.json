@@ -1,0 +1,97 @@
+{
+ "events": [
+  {
+   "_t_req_end": 1700000000.004,
+   "dst": "127.0.0.1:9902",
+   "dur": 24.0,
+   "flow": 1,
+   "host": "127.0.0.1:9902",
+   "id": 1,
+   "kind": "http",
+   "method": "POST",
+   "port": 9902,
+   "proto": "HTTP/1.1",
+   "req_body": {
+    "ctype": "",
+    "data": "{\"n\": 4, \"pad\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\", \"texto\": \"ñandú ✓\"}",
+    "enc_kind": "text",
+    "encoding": null,
+    "shown": 943,
+    "size": 943,
+    "truncated": false
+   },
+   "req_headers": [
+    [
+     "Host",
+     "127.0.0.1:9902"
+    ],
+    [
+     "X-Request-ID",
+     "0123456789ABCDEF0123456789abcdef"
+    ],
+    [
+     "Content-Length",
+     "943"
+    ]
+   ],
+   "req_size": 943,
+   "reqn": 1,
+   "res_body": {
+    "ctype": "application/json",
+    "data": "{\"n\": 5, \"pad\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\", \"texto\": \"ñandú ✓\"}",
+    "enc_kind": "text",
+    "encoding": null,
+    "shown": 143,
+    "size": 143,
+    "truncated": false
+   },
+   "res_headers": [
+    [
+     "Content-Type",
+     "application/json"
+    ],
+    [
+     "Content-Length",
+     "143"
+    ]
+   ],
+   "res_size": 143,
+   "service": "tcli",
+   "src": "127.0.0.1:51004",
+   "src_proc": "gate",
+   "src_remote": false,
+   "state": "done",
+   "status": 200,
+   "status_text": "OK",
+   "te": 1700000000.026,
+   "trace": "0123456789abcdef0123456789abcdef",
+   "ts": 1700000000.002,
+   "ttfb": 20.5,
+   "url": "/tcli/co/split"
+  }
+ ],
+ "flows_open": 0,
+ "publications": [
+  [
+   1,
+   "pending"
+  ],
+  [
+   1,
+   "done"
+  ]
+ ],
+ "stats": {
+  "errors": 0,
+  "gaps": 0,
+  "matched": 15,
+  "packets": 15
+ },
+ "svc_stats": {
+  "tcli": [
+   1066,
+   215,
+   1
+  ]
+ }
+}

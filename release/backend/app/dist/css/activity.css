@@ -1,0 +1,424 @@
+/* Sección "Actividad" (gráfica uPlot) + barra del cursor global. */
+
+/* ---------- colores de la gráfica ---------- */
+.actChart {
+	--act-c2: #2e9e5b;
+	--act-c3: #4a7bd8;
+	--act-c4: #d99a1f;
+	--act-c5: #d6453d;
+	--act-c0: #8b95a3;
+	--act-axis: #5b6573;
+	--act-grid: rgba(120, 130, 145, 0.22);
+	--act-cursor: #0a6ed1;
+	--act-sel: rgba(10, 110, 209, 0.14);
+	--act-tip-bg: var(--sapList_Background, #fff);
+	position: relative;
+	width: 100%;
+	min-width: 0;
+}
+
+/* ---------- leyenda clicable ---------- */
+.actLegend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 0.5rem;
+	padding: 0.125rem 0 0.375rem;
+}
+
+.actLegItem {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	padding: 0.1875rem 0.5rem;
+	border: 1px solid var(--sapGroup_ContentBorderColor, #d9d9d9);
+	border-radius: 1rem;
+	background: transparent;
+	color: var(--sapTextColor, #1d2d3e);
+	font: inherit;
+	font-size: 0.8125rem;
+	cursor: pointer;
+}
+
+.actLegItem:hover {
+	background: var(--sapList_Hover_Background, rgba(0, 0, 0, 0.05));
+}
+
+.actLegItem i {
+	width: 0.625rem;
+	height: 0.625rem;
+	border-radius: 2px;
+	display: inline-block;
+}
+
+.actLegItem i.line {
+	height: 3px;
+	width: 0.875rem;
+	border-radius: 2px;
+}
+
+.actLegItem em {
+	font-style: normal;
+	color: var(--sapContent_LabelColor, #556b82);
+	font-variant-numeric: tabular-nums;
+}
+
+.actLegItem.off {
+	opacity: 0.5;
+	text-decoration: line-through;
+}
+
+.actLegItem.off i {
+	filter: grayscale(1);
+}
+
+/* ---------- aviso (truncated / partial / recortado a retención) ---------- */
+.actNotice {
+	margin: 0 0 0.375rem;
+	padding: 0.25rem 0.625rem;
+	border-left: 3px solid var(--monitor-warn, #b7791f);
+	background: var(--sapInformationBackground, rgba(0, 0, 0, 0.04));
+	font-size: 0.8125rem;
+	color: var(--sapTextColor, #1d2d3e);
+}
+
+.actNotice[hidden] {
+	display: none;
+}
+
+/* ---------- área de trazado ---------- */
+.actPlot {
+	width: 100%;
+	min-height: 250px;
+}
+
+.actPlot .uplot {
+	font-family: var(--sapFontFamily, "72", Arial, sans-serif);
+}
+
+.actPlot .u-over {
+	cursor: crosshair;
+}
+
+.actPlot .u-select {
+	background: var(--act-sel);
+}
+
+.actCurLine {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 0;
+	border-left: 2px solid var(--act-cursor);
+	pointer-events: none;
+	z-index: 2;
+}
+
+.actCurLine.paused {
+	border-left-style: dashed;
+}
+
+.actCurLine::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	left: -6px;
+	border: 5px solid transparent;
+	border-top: 7px solid var(--act-cursor);
+}
+
+.actSelBand {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	background: var(--act-sel);
+	border-left: 1px solid var(--act-cursor);
+	border-right: 1px solid var(--act-cursor);
+	pointer-events: none;
+	z-index: 1;
+}
+
+.actEmpty {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--sapContent_LabelColor, #556b82);
+	font-size: 0.875rem;
+	pointer-events: none;
+}
+
+.actEmpty[hidden] {
+	display: none;
+}
+
+.actTip {
+	position: absolute;
+	z-index: 5;
+	min-width: 9rem;
+	padding: 0.375rem 0.5rem;
+	background: var(--act-tip-bg);
+	border: 1px solid var(--sapGroup_ContentBorderColor, #d9d9d9);
+	border-radius: 0.25rem;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+	font-size: 0.75rem;
+	line-height: 1.35;
+	pointer-events: none;
+	color: var(--sapTextColor, #1d2d3e);
+}
+
+.actTip[hidden] {
+	display: none;
+}
+
+/* Tooltip de recursos: dos columnas para que no crezca en vertical y tape la otra gráfica. */
+.actTipGrid {
+	display: grid;
+	grid-auto-flow: column;
+	grid-template-rows: repeat(6, auto);
+	column-gap: 1rem;
+}
+
+.actTipGrid .actTipRow {
+	white-space: nowrap;
+}
+
+.actTipStep {
+	color: var(--sapContent_LabelColor, #556b82);
+}
+
+.actTipRow {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+}
+
+.actTipRow i {
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 2px;
+	display: inline-block;
+}
+
+.actTipRow i.line {
+	height: 3px;
+	width: 0.75rem;
+}
+
+.actTipRow em {
+	margin-left: auto;
+	padding-left: 0.75rem;
+	font-style: normal;
+	font-variant-numeric: tabular-nums;
+}
+
+/* ---------- barra de la sección ---------- */
+.actInfoRow {
+	min-height: 1.25rem;
+}
+
+.actRangeBtns {
+	flex: none;
+}
+
+/* ---------- shell (ObjectPage a altura completa) ---------- */
+.monitorShell {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
+}
+
+.monitorShell > .monitorObjectPage {
+	flex: 1 1 0;
+	min-height: 0;
+	height: auto !important;
+}
+
+/* ---------- sección Timeline: una sola barra transparente ---------- */
+.monitorTimelineBar {
+	padding: 0.5rem 0.75rem;
+	border: 1px solid var(--sapGroup_ContentBorderColor, #d9d9d9);
+	border-left-width: 4px;
+	border-radius: 0.5rem;
+	background: var(--sapTile_Background, #fff);
+	row-gap: 0.25rem;
+}
+
+.monitorTimelineBar[data-mode="live"] { border-left-color: var(--monitor-ok, #1a8a4a); }
+.monitorTimelineBar[data-mode="past"] { border-left-color: var(--sapInformativeElementColor, #0a6ed1); }
+.monitorTimelineBar[data-mode="paused"] { border-left-color: var(--sapCriticalElementColor, #e9730c); }
+
+.monitorTlRow { column-gap: 1rem; row-gap: 0.25rem; width: 100%; }
+.monitorTlState { column-gap: 0.5rem; min-height: 2rem; }
+.monitorTlActions, .monitorTlRange, .monitorTlNav { column-gap: 0.25rem; }
+.monitorTlBottom {
+	padding-top: 0.375rem;
+	border-top: 1px solid var(--sapGroup_TitleBorderColor, #e5e5e5);
+}
+.monitorTlLabel.sapMLabel {
+	color: var(--sapContent_LabelColor, #556b82);
+	font-size: 0.75rem;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	margin-right: 0.25rem;
+}
+
+.monitorTimelineBar[data-mode="live"] .monitorCursorBanner {
+	color: var(--monitor-ok, #1a8a4a);
+}
+
+.monitorTimelineBar[data-mode="past"] .monitorCursorBanner {
+	color: var(--sapInformativeElementColor, #0a6ed1);
+}
+
+.monitorTimelineBar[data-mode="paused"] .monitorCursorBanner {
+	color: var(--sapCriticalElementColor, #e9730c);
+}
+
+.monitorCursorBanner.sapMText {
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	font-size: 1rem;
+}
+
+.monitorCursorSub.sapMText,
+.monitorCursorSel.sapMText {
+	color: var(--sapContent_LabelColor, #556b82);
+	font-size: 0.8125rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.monitorTimelineBar .actRangeBtns {
+	align-items: center;
+	column-gap: 0.125rem;
+}
+
+/* ---------- Ajustes: retención / purga ---------- */
+.monitorPurgeInfo.sapMText {
+	color: var(--sapContent_LabelColor, #556b82);
+	font-size: 0.8125rem;
+}
+
+/* Tras un clic en la gráfica, el ObjectPage dibujaba un marco azul (span de foco) alrededor de toda la sección. */
+.monitorActivitySection .sapUxAPObjectPageSubSectionFocusSpan {
+	border-color: transparent !important;
+}
+
+/*
+ * ObjectPage estira secciones al alto del viewport (anchor). Actividad/Recursos
+ son cortas:
+ * sin esto queda un bloque blanco debajo de las gráficas.
+ */
+.monitorActivitySection.sapUxAPObjectPageSection,
+.monitorActivitySection .sapUxAPObjectPageSubSection,
+.monitorEvolucionSection.sapUxAPObjectPageSection,
+.monitorEvolucionSection .sapUxAPObjectPageSubSection {
+	min-height: 0 !important;
+	height: auto !important;
+}
+
+.monitorActivitySection .sapUxAPBlockContainer {
+	padding-bottom: 0.25rem;
+}
+
+/* Recursos
+: CPU y Memoria pueden ir a la vez (dos paneles apilados). */
+.resTsChart .resPlots {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	width: 100%;
+	min-width: 0;
+}
+
+.resTsChart .resPlotWrap {
+	width: 100%;
+	min-width: 0;
+}
+
+.resTsChart .resPlotLabel {
+	font-size: 0.75rem;
+	font-weight: 600;
+	color: var(--sapContent_LabelColor, #556b82);
+	padding: 0.125rem 0 0.0625rem;
+}
+
+.resTsChart.dual .actPlot {
+	min-height: 170px;
+}
+
+/* Tiempo de respuesta (p95): línea ámbar, altura fija de uPlot. */
+.latChart .latPlot,
+.latChart .actPlot {
+	width: 100%;
+	min-height: 0 !important;
+	height: auto;
+}
+
+.latChart .u-over {
+	cursor: crosshair;
+}
+
+.latChart .u-select {
+	background: var(--act-sel);
+}
+
+/* Caídas de servicios (debajo de la gráfica de Actividad): carriles rojos por servicio. */
+.downTitle {
+	margin-top: 0.5rem;
+}
+
+.downChart {
+	--act-down: #d3322f;
+	--act-nodata: rgba(120, 130, 145, 0.5);
+}
+
+/* Altura = contenido uPlot. Nunca heredar el min-height: 250px de .actPlot. */
+.downChart .downPlot,
+.downChart .actPlot {
+	width: 100%;
+	min-height: 0 !important;
+	height: auto;
+}
+
+.downChart .downPlot .uplot,
+.downChart .actPlot .uplot {
+	font-family: var(--sapFontFamily, "72", Arial, sans-serif);
+}
+
+.downChart .downPlot .u-over,
+.downChart .actPlot .u-over {
+	cursor: crosshair;
+}
+
+.downChart .downPlot .u-select,
+.downChart .actPlot .u-select {
+	background: var(--act-sel);
+}
+
+.downChart .actTipSub {
+	opacity: 0.75;
+	font-size: 0.6875rem;
+}
+
+/* Paneo: boton Mano (body.monitorHand), arrastre en curso y tactil (vertical sigue desplazando la pagina). */
+.actChart .u-over { touch-action: pan-y; }
+body.monitorHand .actChart .u-over { cursor: grab; }
+.actChart .u-over.panning { cursor: grabbing !important; }
+
+/* Etiqueta del rango actual (texto claro sobre los botones de rango). */
+.monitorRangeLabel {
+	font-size: 0.8125rem;
+	padding: 0.25rem 0.25rem 0;
+	color: var(--sapContent_LabelColor);
+}
+.monitorResNote.sapMText { font-size: 0.75rem; padding: 0.25rem 0.25rem 0; color: var(--sapContent_LabelColor); opacity: 0.8; }
+.monitorRangeDur.sapMText { font-size: 0.8125rem; font-weight: 600; padding: 0.25rem 0.375rem 0 0.25rem; color: var(--sapTextColor); }
+.monitorRangeLabel b { color: var(--sapTextColor); }
+
+.monitorRangeKey.sapMText { font-size: 0.8125rem; color: var(--sapContent_LabelColor); padding: 0.25rem 0.375rem 0 0.25rem; }
+.monitorRangeChip.sapMText {
+	font-size: 0.8125rem; font-weight: 600; margin-top: 0.25rem; padding: 0.125rem 0.625rem;
+	border: 1px solid var(--sapField_BorderColor); border-radius: 0.5rem; background: var(--sapField_Background);
+}

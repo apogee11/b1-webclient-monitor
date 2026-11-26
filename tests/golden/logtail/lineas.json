@@ -1,0 +1,333 @@
+{
+ "now": 1790000000.0,
+ "cases": [
+  {
+   "line": "2026-09-21 14:21:46.123 [0123456789abcdef0123456789abcdef] reactor-http-nio-3 AccessLog - 10.0.0.77 - - [21/Sep/2026:15:13:20 +0200] \"GET /webx/index.html HTTP/1.1\" 200 512 120",
+   "events": [
+    {
+     "id": 1,
+     "kind": "http",
+     "ts": 1789996400.0,
+     "te": 1789996400.12,
+     "state": "done",
+     "proto": "HTTPS (access log)",
+     "method": "GET",
+     "url": "/webx/index.html",
+     "status": 200,
+     "req_size": null,
+     "res_size": 512,
+     "dur": 120.0,
+     "ttfb": null,
+     "trace": "0123456789abcdef0123456789abcdef",
+     "src": "10.0.0.77",
+     "src_proc": null,
+     "src_remote": true,
+     "dst": "gate:4433",
+     "service": "gate",
+     "port": 4433,
+     "flow": null,
+     "source": "gate-access-log",
+     "req_headers": [],
+     "res_headers": [],
+     "note": "Entry to the gate over TLS: only what the access log records (no headers or body). Approximate time: the log only has whole seconds (log time: 21/Sep/2026:15:13:20 +0200)."
+    }
+   ]
+  },
+  {
+   "line": "2026-09-21 14:21:46.123 [ffffffffffffffffffffffffffffffff] reactor-http-nio-3 AccessLog - 10.0.0.77 - - [21/Sep/2026:16:13:18 +0200] \"GET /webx/index.html HTTP/1.1\" 200 512 300",
+   "events": [
+    {
+     "id": 1,
+     "kind": "http",
+     "ts": 1789999999.5,
+     "te": 1789999999.8,
+     "state": "done",
+     "proto": "HTTPS (access log)",
+     "method": "GET",
+     "url": "/webx/index.html",
+     "status": 200,
+     "req_size": null,
+     "res_size": 512,
+     "dur": 300.0,
+     "ttfb": null,
+     "trace": "ffffffffffffffffffffffffffffffff",
+     "src": "10.0.0.77",
+     "src_proc": null,
+     "src_remote": true,
+     "dst": "gate:4433",
+     "service": "gate",
+     "port": 4433,
+     "flow": null,
+     "source": "gate-access-log",
+     "req_headers": [],
+     "res_headers": [],
+     "note": "Entry to the gate over TLS: only what the access log records (no headers or body). Approximate time: the log only has whole seconds (log time: 21/Sep/2026:16:13:18 +0200)."
+    }
+   ]
+  },
+  {
+   "line": "INFO nada AccessLog - 10.0.0.77 - - [21/Sep/2026:16:11:40 +0200] \"POST /gate/api/csrf?x=1 HTTP/1.1\" 403 - 120",
+   "events": [
+    {
+     "id": 1,
+     "kind": "http",
+     "ts": 1789999900.0,
+     "te": 1789999900.12,
+     "state": "done",
+     "proto": "HTTPS (access log)",
+     "method": "POST",
+     "url": "/gate/api/csrf?x=1",
+     "status": 403,
+     "req_size": null,
+     "res_size": null,
+     "dur": 120.0,
+     "ttfb": null,
+     "trace": null,
+     "src": "10.0.0.77",
+     "src_proc": null,
+     "src_remote": true,
+     "dst": "gate:4433",
+     "service": "gate",
+     "port": 4433,
+     "flow": null,
+     "source": "gate-access-log",
+     "req_headers": [],
+     "res_headers": [],
+     "note": "Entry to the gate over TLS: only what the access log records (no headers or body). Approximate time: the log only has whole seconds (log time: 21/Sep/2026:16:11:40 +0200)."
+    }
+   ]
+  },
+  {
+   "line": "INFO nada AccessLog - 2001:db8::1 - ñandú [21/Sep/2026:16:11:40 +0200] \"GET /webx/index.html HTTP/1.1\" 200 512 120",
+   "events": [
+    {
+     "id": 1,
+     "kind": "http",
+     "ts": 1789999900.0,
+     "te": 1789999900.12,
+     "state": "done",
+     "proto": "HTTPS (access log)",
+     "method": "GET",
+     "url": "/webx/index.html",
+     "status": 200,
+     "req_size": null,
+     "res_size": 512,
+     "dur": 120.0,
+     "ttfb": null,
+     "trace": null,
+     "src": "2001:db8::1",
+     "src_proc": null,
+     "src_remote": true,
+     "dst": "gate:4433",
+     "service": "gate",
+     "port": 4433,
+     "flow": null,
+     "source": "gate-access-log",
+     "req_headers": [],
+     "res_headers": [],
+     "note": "Entry to the gate over TLS: only what the access log records (no headers or body). Approximate time: the log only has whole seconds (log time: 21/Sep/2026:16:11:40 +0200)."
+    }
+   ]
+  },
+  {
+   "line": "INFO nada AccessLog - 10.0.0.77 - - [21/Sep/2026:16:13:14 +0200] \"GET /webx/index.html HTTP/1.1\" 200 512 100",
+   "events": [
+    {
+     "id": 1,
+     "kind": "http",
+     "ts": 1789999999.7,
+     "te": 1789999999.8,
+     "state": "done",
+     "proto": "HTTPS (access log)",
+     "method": "GET",
+     "url": "/webx/index.html",
+     "status": 200,
+     "req_size": null,
+     "res_size": 512,
+     "dur": 100.0,
+     "ttfb": null,
+     "trace": null,
+     "src": "10.0.0.77",
+     "src_proc": null,
+     "src_remote": true,
+     "dst": "gate:4433",
+     "service": "gate",
+     "port": 4433,
+     "flow": null,
+     "source": "gate-access-log",
+     "req_headers": [],
+     "res_headers": [],
+     "note": "Entry to the gate over TLS: only what the access log records (no headers or body). Approximate time: the log only has whole seconds (log time: 21/Sep/2026:16:13:14 +0200)."
+    }
+   ]
+  },
+  {
+   "line": "AccessLog - 10.0.0.1 - - [99/Foo/2026:99:99:99 +0000] \"GET / HTTP/1.1\" 200 5 7",
+   "events": [
+    {
+     "id": 1,
+     "kind": "http",
+     "ts": 1789999999.793,
+     "te": 1789999999.8,
+     "state": "done",
+     "proto": "HTTPS (access log)",
+     "method": "GET",
+     "url": "/",
+     "status": 200,
+     "req_size": null,
+     "res_size": 5,
+     "dur": 7.0,
+     "ttfb": null,
+     "trace": null,
+     "src": "10.0.0.1",
+     "src_proc": null,
+     "src_remote": true,
+     "dst": "gate:4433",
+     "service": "gate",
+     "port": 4433,
+     "flow": null,
+     "source": "gate-access-log",
+     "req_headers": [],
+     "res_headers": [],
+     "note": "Entry to the gate over TLS: only what the access log records (no headers or body). Approximate time: the log only has whole seconds (log time: 99/Foo/2026:99:99:99 +0000)."
+    }
+   ]
+  },
+  {
+   "line": "AccessLog - 10.0.0.1 - - [21/Sep/2026:14:21:46 +0200] \"GET / HTTP/1.1\" 200 5",
+   "events": []
+  },
+  {
+   "line": "basura que no es una linea de access log",
+   "events": []
+  },
+  {
+   "line": "AccessLog - 10.0.0.1 - - [1/Sep/2026:4:5:6 -0330] \"OPTIONS /a%20b HTTP/2\" 204 - 0",
+   "events": [
+    {
+     "id": 1,
+     "kind": "http",
+     "ts": 1788248106.0,
+     "te": 1788248106.0,
+     "state": "done",
+     "proto": "HTTPS (access log)",
+     "method": "OPTIONS",
+     "url": "/a%20b",
+     "status": 204,
+     "req_size": null,
+     "res_size": null,
+     "dur": 0.0,
+     "ttfb": null,
+     "trace": null,
+     "src": "10.0.0.1",
+     "src_proc": null,
+     "src_remote": true,
+     "dst": "gate:4433",
+     "service": "gate",
+     "port": 4433,
+     "flow": null,
+     "source": "gate-access-log",
+     "req_headers": [],
+     "res_headers": [],
+     "note": "Entry to the gate over TLS: only what the access log records (no headers or body). Approximate time: the log only has whole seconds (log time: 1/Sep/2026:4:5:6 -0330)."
+    }
+   ]
+  },
+  {
+   "line": "AccessLog - 10.0.0.1 - - [21/Sep/2026:14:21:46 Z] \"GET /z HTTP/1.1\" 200 12 4",
+   "events": [
+    {
+     "id": 1,
+     "kind": "http",
+     "ts": 1790000506.0,
+     "te": 1790000506.004,
+     "state": "done",
+     "proto": "HTTPS (access log)",
+     "method": "GET",
+     "url": "/z",
+     "status": 200,
+     "req_size": null,
+     "res_size": 12,
+     "dur": 4.0,
+     "ttfb": null,
+     "trace": null,
+     "src": "10.0.0.1",
+     "src_proc": null,
+     "src_remote": true,
+     "dst": "gate:4433",
+     "service": "gate",
+     "port": 4433,
+     "flow": null,
+     "source": "gate-access-log",
+     "req_headers": [],
+     "res_headers": [],
+     "note": "Entry to the gate over TLS: only what the access log records (no headers or body). Approximate time: the log only has whole seconds (log time: 21/Sep/2026:14:21:46 Z)."
+    }
+   ]
+  },
+  {
+   "line": "AccessLog - 10.0.0.1 - - [21/Sep/2026:14:21:46 +02:00] \"GET /z2 HTTP/1.1\" 200 12 4",
+   "events": [
+    {
+     "id": 1,
+     "kind": "http",
+     "ts": 1789993306.0,
+     "te": 1789993306.004,
+     "state": "done",
+     "proto": "HTTPS (access log)",
+     "method": "GET",
+     "url": "/z2",
+     "status": 200,
+     "req_size": null,
+     "res_size": 12,
+     "dur": 4.0,
+     "ttfb": null,
+     "trace": null,
+     "src": "10.0.0.1",
+     "src_proc": null,
+     "src_remote": true,
+     "dst": "gate:4433",
+     "service": "gate",
+     "port": 4433,
+     "flow": null,
+     "source": "gate-access-log",
+     "req_headers": [],
+     "res_headers": [],
+     "note": "Entry to the gate over TLS: only what the access log records (no headers or body). Approximate time: the log only has whole seconds (log time: 21/Sep/2026:14:21:46 +02:00)."
+    }
+   ]
+  },
+  {
+   "line": "AccessLog - 10.0.0.1 - - [21/Sep/2026:14:21:46] \"GET /sinzona HTTP/1.1\" 200 12 4",
+   "events": [
+    {
+     "id": 1,
+     "kind": "http",
+     "ts": 1789999999.796,
+     "te": 1789999999.8,
+     "state": "done",
+     "proto": "HTTPS (access log)",
+     "method": "GET",
+     "url": "/sinzona",
+     "status": 200,
+     "req_size": null,
+     "res_size": 12,
+     "dur": 4.0,
+     "ttfb": null,
+     "trace": null,
+     "src": "10.0.0.1",
+     "src_proc": null,
+     "src_remote": true,
+     "dst": "gate:4433",
+     "service": "gate",
+     "port": 4433,
+     "flow": null,
+     "source": "gate-access-log",
+     "req_headers": [],
+     "res_headers": [],
+     "note": "Entry to the gate over TLS: only what the access log records (no headers or body). Approximate time: the log only has whole seconds (log time: 21/Sep/2026:14:21:46)."
+    }
+   ]
+  }
+ ]
+}

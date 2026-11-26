@@ -1,0 +1,248 @@
+{
+ "now": 1790000000.0,
+ "steps": [
+  {
+   "op": "write",
+   "file": "gate-access-2026-09-21-0.log",
+   "text": "INFO nada AccessLog - 10.0.0.77 - - [21/Sep/2026:16:12:30 +0200] \"GET /a/1 HTTP/1.1\" 200 512 120\nINFO nada AccessLog - 10.0.0.77 - - [21/Sep/2026:16:12:40 +0200] \"GET /a/2 HTTP/1.1\" 200 512 120\n"
+  },
+  {
+   "op": "write",
+   "file": "gate-access-2026-09-01-0.log",
+   "text": "INFO nada AccessLog - 10.0.0.77 - - [21/Sep/2026:16:12:30 +0200] \"GET /a/1 HTTP/1.1\" 200 512 120\n"
+  },
+  {
+   "op": "mtime",
+   "file": "gate-access-2026-09-01-0.log",
+   "epoch": 1789856000.0
+  },
+  {
+   "op": "write",
+   "file": "otro.log",
+   "text": "INFO nada AccessLog - 10.0.0.77 - - [21/Sep/2026:16:12:30 +0200] \"GET /a/1 HTTP/1.1\" 200 512 120\n"
+  },
+  {
+   "op": "scan"
+  },
+  {
+   "op": "write",
+   "file": "gate-access-2026-09-21-0.log",
+   "text": "2026-09-21 14:21:46.123 [0123456789abcdef0123456789abcdef] reactor-http-nio-3 AccessLog - 10.0.0.77 - - [21/Sep/2026:16:12:50 +0200] \"GET /a/3 HTTP/1.1\" 200 512 120\nINFO nada AccessLog - 10.0.0.7"
+  },
+  {
+   "op": "scan"
+  },
+  {
+   "op": "write",
+   "file": "gate-access-2026-09-21-0.log",
+   "text": "7 - - [21/Sep/2026:16:13:00 +0200] \"GET /a/4 HTTP/1.1\" 200 512 120\r\nruido\r\n"
+  },
+  {
+   "op": "scan"
+  },
+  {
+   "op": "scan"
+  },
+  {
+   "op": "write",
+   "file": "gate-access-2026-09-22-0.log",
+   "text": "INFO nada AccessLog - 10.0.0.77 - - [21/Sep/2026:16:13:05 +0200] \"GET /b/1 HTTP/1.1\" 200 512 120\nINFO nada AccessLog - 10.0.0.77 - - [21/Sep/2026:16:13:06 +0200] \"GET /b/2 HTTP/1.1\" 200 512 120\n"
+  },
+  {
+   "op": "scan"
+  },
+  {
+   "op": "write",
+   "file": "gate-access-2026-09-21-0.log",
+   "text": "INFO nada AccessLog - 10.0.0.77 - - [21/Sep/2026:16:13:10 +0200] \"GET /rot/1 HTTP/1.1\" 200 512 120\n",
+   "mode": "w"
+  },
+  {
+   "op": "scan"
+  },
+  {
+   "op": "write",
+   "file": "gate-access-2026-09-21-0.log",
+   "text": "ñ INFO nada AccessLog - 10.0.0.77 - - [21/Sep/2026:16:13:11 +0200] \"GET /ñ/1 HTTP/1.1\" 200 512 120\n"
+  },
+  {
+   "op": "scan"
+  }
+ ],
+ "results": [
+  [],
+  [
+   {
+    "id": 1,
+    "kind": "http",
+    "ts": 1789999970.0,
+    "te": 1789999970.12,
+    "state": "done",
+    "proto": "HTTPS (access log)",
+    "method": "GET",
+    "url": "/a/3",
+    "status": 200,
+    "req_size": null,
+    "res_size": 512,
+    "dur": 120.0,
+    "ttfb": null,
+    "trace": "0123456789abcdef0123456789abcdef",
+    "src": "10.0.0.77",
+    "src_proc": null,
+    "src_remote": true,
+    "dst": "gate:4433",
+    "service": "gate",
+    "port": 4433,
+    "flow": null,
+    "source": "gate-access-log",
+    "req_headers": [],
+    "res_headers": [],
+    "note": "Entry to the gate over TLS: only what the access log records (no headers or body). Approximate time: the log only has whole seconds (log time: 21/Sep/2026:16:12:50 +0200)."
+   }
+  ],
+  [
+   {
+    "id": 2,
+    "kind": "http",
+    "ts": 1789999980.0,
+    "te": 1789999980.12,
+    "state": "done",
+    "proto": "HTTPS (access log)",
+    "method": "GET",
+    "url": "/a/4",
+    "status": 200,
+    "req_size": null,
+    "res_size": 512,
+    "dur": 120.0,
+    "ttfb": null,
+    "trace": null,
+    "src": "10.0.0.77",
+    "src_proc": null,
+    "src_remote": true,
+    "dst": "gate:4433",
+    "service": "gate",
+    "port": 4433,
+    "flow": null,
+    "source": "gate-access-log",
+    "req_headers": [],
+    "res_headers": [],
+    "note": "Entry to the gate over TLS: only what the access log records (no headers or body). Approximate time: the log only has whole seconds (log time: 21/Sep/2026:16:13:00 +0200)."
+   }
+  ],
+  [],
+  [
+   {
+    "id": 3,
+    "kind": "http",
+    "ts": 1789999985.0,
+    "te": 1789999985.12,
+    "state": "done",
+    "proto": "HTTPS (access log)",
+    "method": "GET",
+    "url": "/b/1",
+    "status": 200,
+    "req_size": null,
+    "res_size": 512,
+    "dur": 120.0,
+    "ttfb": null,
+    "trace": null,
+    "src": "10.0.0.77",
+    "src_proc": null,
+    "src_remote": true,
+    "dst": "gate:4433",
+    "service": "gate",
+    "port": 4433,
+    "flow": null,
+    "source": "gate-access-log",
+    "req_headers": [],
+    "res_headers": [],
+    "note": "Entry to the gate over TLS: only what the access log records (no headers or body). Approximate time: the log only has whole seconds (log time: 21/Sep/2026:16:13:05 +0200)."
+   },
+   {
+    "id": 4,
+    "kind": "http",
+    "ts": 1789999986.0,
+    "te": 1789999986.12,
+    "state": "done",
+    "proto": "HTTPS (access log)",
+    "method": "GET",
+    "url": "/b/2",
+    "status": 200,
+    "req_size": null,
+    "res_size": 512,
+    "dur": 120.0,
+    "ttfb": null,
+    "trace": null,
+    "src": "10.0.0.77",
+    "src_proc": null,
+    "src_remote": true,
+    "dst": "gate:4433",
+    "service": "gate",
+    "port": 4433,
+    "flow": null,
+    "source": "gate-access-log",
+    "req_headers": [],
+    "res_headers": [],
+    "note": "Entry to the gate over TLS: only what the access log records (no headers or body). Approximate time: the log only has whole seconds (log time: 21/Sep/2026:16:13:06 +0200)."
+   }
+  ],
+  [
+   {
+    "id": 5,
+    "kind": "http",
+    "ts": 1789999990.0,
+    "te": 1789999990.12,
+    "state": "done",
+    "proto": "HTTPS (access log)",
+    "method": "GET",
+    "url": "/rot/1",
+    "status": 200,
+    "req_size": null,
+    "res_size": 512,
+    "dur": 120.0,
+    "ttfb": null,
+    "trace": null,
+    "src": "10.0.0.77",
+    "src_proc": null,
+    "src_remote": true,
+    "dst": "gate:4433",
+    "service": "gate",
+    "port": 4433,
+    "flow": null,
+    "source": "gate-access-log",
+    "req_headers": [],
+    "res_headers": [],
+    "note": "Entry to the gate over TLS: only what the access log records (no headers or body). Approximate time: the log only has whole seconds (log time: 21/Sep/2026:16:13:10 +0200)."
+   }
+  ],
+  [
+   {
+    "id": 6,
+    "kind": "http",
+    "ts": 1789999991.0,
+    "te": 1789999991.12,
+    "state": "done",
+    "proto": "HTTPS (access log)",
+    "method": "GET",
+    "url": "/ñ/1",
+    "status": 200,
+    "req_size": null,
+    "res_size": 512,
+    "dur": 120.0,
+    "ttfb": null,
+    "trace": null,
+    "src": "10.0.0.77",
+    "src_proc": null,
+    "src_remote": true,
+    "dst": "gate:4433",
+    "service": "gate",
+    "port": 4433,
+    "flow": null,
+    "source": "gate-access-log",
+    "req_headers": [],
+    "res_headers": [],
+    "note": "Entry to the gate over TLS: only what the access log records (no headers or body). Approximate time: the log only has whole seconds (log time: 21/Sep/2026:16:13:11 +0200)."
+   }
+  ]
+ ]
+}

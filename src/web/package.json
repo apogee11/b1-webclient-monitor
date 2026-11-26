@@ -1,0 +1,36 @@
+{
+	"name": "sei.monitor.wc",
+	"version": "1.0.0",
+	"description": "UI5 Application: B1 WebClient Monitor",
+	"author": "seidor",
+	"license": "Apache-2.0",
+	"scripts": {
+		"vendor": "node scripts/vendor.mjs",
+		"prestart": "npm run vendor",
+		"prebuild": "npm run vendor",
+		"clean": "rimraf dist coverage",
+		"build": "ui5 build --config ui5/ui5.yaml --clean-dest",
+		"start": "ui5 serve --port 8908 --accept-remote-connections --config ui5/ui5.yaml",
+		"ts-typecheck": "tsc --noEmit",
+		"test": "node --test tests/rangeutil.test.mjs"
+	},
+	"devDependencies": {
+		"@sapui5/types": "1.141.3",
+		"@ui5/cli": "^4.0.11",
+		"rimraf": "^5.0.1",
+		"typescript": "^5.1.6",
+		"ui5-middleware-livereload": "^0.8.4",
+		"ui5-tooling-modules": "^3.36.1",
+		"ui5-tooling-transpile": "0.7.17"
+	},
+	"ui5": {
+		"dependencies": [
+			"ui5-middleware-livereload",
+			"ui5-tooling-modules",
+			"ui5-tooling-transpile"
+		]
+	},
+	"dependencies": {
+		"uplot": "^1.6.32"
+	}
+}

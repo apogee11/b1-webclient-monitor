@@ -1,0 +1,34 @@
+2026-11-18 14:46:56.959 [0000000000000000a1b2c3d4e5f60001] [Gate --> Tcli] --- Tcli:> Start processing request: GET /tcli/service/data/user.svc
+2026-11-18 14:46:57.948 [0000000000000000a1b2c3d4e5f60001] [Gate <-- Tcli] --- Tcli:> Finished processing request in [ 990 ]ms
+2026-11-18 14:46:59.918 [0000000000000000a1b2c3d4e5f60002] [Tcli --> DB  ] --- Tcli:> Start executing statement: use [DEMODB] ; EXECUTE AS USER ='X' 
+2026-11-18 14:46:59.918 [0000000000000000a1b2c3d4e5f60002] [Tcli --> DB  ] --- Tcli:> Start executing function: Method=DaoCUFD.findAll(), SQL=select * from CUFD
+2026-11-18 14:46:59.919 [0000000000000000a1b2c3d4e5f60002] [Tcli <-- DB  ] --- Tcli:> Finished executing statement: use [DEMODB] ; EXECUTE AS USER ='X'  in [ 1 ]ms
+2026-11-18 14:46:59.920 [0000000000000000a1b2c3d4e5f60002] [Tcli --> DB  ] --- Tcli:> Start executing statement: select * from CUFD
+2026-11-18 14:46:59.932 [0000000000000000a1b2c3d4e5f60002] [Tcli <-- DB  ] --- Tcli:> Finished executing statement: select * from CUFD in [ 12 ]ms
+2026-11-18 14:46:59.938 [0000000000000000a1b2c3d4e5f60002] [Tcli --> DB  ] --- Tcli:> Start executing statement: select * from OUDO
+2026-11-18 14:46:59.938 [0000000000000000a1b2c3d4e5f60002] [Tcli <-- DB  ] --- Tcli:> Finished executing function DaoCUFD.findAll() in [ 20 ]ms
+2026-11-18 14:46:59.951 [0000000000000000a1b2c3d4e5f60002] [Tcli <-- DB  ] --- Tcli:> Finished executing statement: select * from OUDO in [ 13 ]ms
+2026-11-18 14:47:00.191 [0000000000000000a1b2c3d4e5f60002] [Tcli --> Svcl] --- Tcli:> Start executing function: Method=EnvironmentFeign.getFlags(), URL=GET /Environment/flags
+2026-11-18 14:47:00.297 [0000000000000000a1b2c3d4e5f60002] [Tcli <-- Svcl] --- Tcli:> Finished executing function EnvironmentFeign.getFlags() in [ 106 ]ms
+2026-11-18 14:47:00.377 [0000000000000000a1b2c3d4e5f60002] [Tcli --> DB  ] --- Tcli:> Start executing function: Method=DaoOUSR.getUser(..), Args=[..], SQL=select * from OUSR where USER_CODE = :userID
+2026-11-18 14:47:00.421 [0000000000000000a1b2c3d4e5f60002] [Tcli <-- DB  ] --- Tcli:> Finished executing function DaoOUSR.getUser(..) in [ 45 ]ms
+2026-11-18 14:47:03.654 [0000000000000000a1b2c3d4e5f60004] [Tcli --> DB  ] --- Tcli:> Start executing function: Method=DaoCUFD.findAll(), SQL=select * from CUFD
+2026-11-18 14:47:03.754 [0000000000000000a1b2c3d4e5f60004] [Tcli <-- DB  ] --- Tcli:> Finished executing function DaoCUFD.findAll() in [ 100 ]ms
+2026-11-18 14:47:04.403 [0000000000000000a1b2c3d4e5f60004] [Tcli --> DB  ] --- Tcli:> Start executing function: Method=DaoOUSR.getUser(..), Args=[..], SQL=select * from OUSR where USER_CODE = :userID
+2026-11-18 14:47:04.456 [0000000000000000a1b2c3d4e5f60004] [Tcli <-- DB  ] --- Tcli:> Finished executing function DaoOUSR.getUser(..) in [ 53 ]ms
+2026-11-18 14:47:05.064 [0000000000000000a1b2c3d4e5f60004] [Tcli --> Extn] --- Tcli:> Start executing function: Method=AddonService.getAddons(), URL=GET /extn/webclient-addons.svc
+2026-11-18 14:47:06.682 [0000000000000000a1b2c3d4e5f60003] [Tcli --> DB  ] --- Tcli:> Start executing function: Method=DaoCUFD.findAll(), SQL=select * from CUFD
+2026-11-18 14:47:06.729 [0000000000000000a1b2c3d4e5f60003] [Tcli <-- DB  ] --- Tcli:> Finished executing function DaoCUFD.findAll() in [ 47 ]ms
+2026-11-18 14:47:06.820 [0000000000000000a1b2c3d4e5f60003] [Tcli --> Extn] --- Tcli:> Start executing function: Method=AddonService.getAddons(), URL=GET /extn/webclient-addons.svc
+2026-11-18 14:47:07.627 [0000000000000000a1b2c3d4e5f60003] [Tcli <-- Extn] --- Tcli:> Finished executing function AddonService.getAddons() in [ 807 ]ms
+2026-11-18 14:47:07.627 [0000000000000000a1b2c3d4e5f60004] [Tcli <-- Extn] --- Tcli:> Finished executing function AddonService.getAddons() in [ 2563 ]ms
+2026-11-18 14:47:07.633 [0000000000000000a1b2c3d4e5f60003] [Tcli --> Crpt] --- Tcli:> Start executing function: Method=ReportingService.loadAuthorizedCRList(), URL=GET /pa/crystal/LoadAuthorizedCRList
+2026-11-18 14:47:07.668 [0000000000000000a1b2c3d4e5f60004] [Tcli --> Crpt] --- Tcli:> Start executing function: Method=ReportingService.loadAuthorizedCRList(), URL=GET /pa/crystal/LoadAuthorizedCRList
+2026-11-18 14:47:11.346 [0000000000000000a1b2c3d4e5f60004] [Tcli <-- Crpt] --- Tcli:> Finished executing function ReportingService.loadAuthorizedCRList() in [ 3678 ]ms
+2026-11-18 14:47:11.346 [0000000000000000a1b2c3d4e5f60003] [Tcli <-- Crpt] --- Tcli:> Finished executing function ReportingService.loadAuthorizedCRList() in [ 3713 ]ms
+2026-11-18 14:47:11.347 [0000000000000000a1b2c3d4e5f60003] [Tcli --> DB  ] --- Tcli:> Start executing function: Method=DaoOUSR.getUser(..), Args=[..], SQL=select * from OUSR where USER_CODE = :userID
+2026-11-18 14:47:11.362 [0000000000000000a1b2c3d4e5f60003] [Tcli <-- DB  ] --- Tcli:> Finished executing function DaoOUSR.getUser(..) in [ 15 ]ms
+2026-11-18 14:47:11.445 [0000000000000000a1b2c3d4e5f60003] [Tcli --> DB  ] --- Tcli:> Start executing function: Method=DaoOUSR.getUser(..), Args=[..], SQL=select * from OUSR where USER_CODE = :userID
+2026-11-18 14:47:11.466 [0000000000000000a1b2c3d4e5f60003] [Tcli <-- DB  ] --- Tcli:> Finished executing function DaoOUSR.getUser(..) in [ 21 ]ms
+2026-11-18 14:47:11.830 [0000000000000000a1b2c3d4e5f60004] [Tcli --> DB  ] --- Tcli:> Start executing function: Method=DaoOUSR.getUser(..), Args=[..], SQL=select * from OUSR where USER_CODE = :userID
+2026-11-18 14:47:11.840 [0000000000000000a1b2c3d4e5f60004] [Tcli <-- DB  ] --- Tcli:> Finished executing function DaoOUSR.getUser(..) in [ 10 ]ms

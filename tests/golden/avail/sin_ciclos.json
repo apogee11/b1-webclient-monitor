@@ -1,0 +1,33 @@
+{
+ "config": {
+  "services": {
+   "tcli": {
+    "ports": [
+     9902
+    ]
+   },
+   "servicelayer": {
+    "ports": [
+     50000,
+     50001,
+     50002
+    ]
+   },
+   "sld": {
+    "ports": [
+     40000
+    ],
+    "probe": false
+   },
+   "raro": "no es un dict"
+  },
+  "availability": {
+   "interval_seconds": 5,
+   "confirm_failures": 2
+  }
+ },
+ "cycles": [],
+ "snapshots": [
+  null
+ ]
+}

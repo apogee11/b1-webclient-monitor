@@ -1,0 +1,15 @@
+{
+ "avail": null,
+ "batch_max": 500,
+ "body": {
+  "avail": null,
+  "events": [],
+  "res": [],
+  "services": {}
+ },
+ "detector": "det-test",
+ "events": [],
+ "last_pushed": 0,
+ "res": [],
+ "services": {}
+}

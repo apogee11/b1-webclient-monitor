@@ -1,0 +1,344 @@
+{
+ "ops": [
+  {
+   "ev": {
+    "id": 1,
+    "kind": "http",
+    "method": "GET",
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000001.0,
+    "url": "/tcli/x/1"
+   },
+   "op": "publish"
+  },
+  {
+   "ev": {
+    "id": 2,
+    "kind": "http",
+    "method": "GET",
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000002.0,
+    "url": "/tcli/x/2"
+   },
+   "op": "publish"
+  },
+  {
+   "ev": {
+    "id": 3,
+    "kind": "http",
+    "method": "GET",
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000003.0,
+    "url": "/tcli/x/3"
+   },
+   "op": "publish"
+  },
+  {
+   "ev": {
+    "id": 4,
+    "kind": "http",
+    "method": "GET",
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000004.0,
+    "url": "/tcli/x/4"
+   },
+   "op": "publish"
+  },
+  {
+   "ev": {
+    "id": 5,
+    "kind": "http",
+    "method": "GET",
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000005.0,
+    "url": "/tcli/x/5"
+   },
+   "op": "publish"
+  },
+  {
+   "ev": {
+    "id": 6,
+    "kind": "http",
+    "method": "GET",
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000006.0,
+    "url": "/tcli/x/6"
+   },
+   "op": "publish"
+  },
+  {
+   "ev": {
+    "id": 7,
+    "kind": "http",
+    "method": "GET",
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000007.0,
+    "url": "/tcli/x/7"
+   },
+   "op": "publish"
+  },
+  {
+   "ev": {
+    "id": 8,
+    "kind": "http",
+    "method": "GET",
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000008.0,
+    "url": "/tcli/x/8"
+   },
+   "op": "publish"
+  },
+  {
+   "ev": {
+    "id": 9,
+    "kind": "http",
+    "method": "GET",
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000009.0,
+    "url": "/tcli/x/9"
+   },
+   "op": "publish"
+  },
+  {
+   "ev": {
+    "id": 10,
+    "kind": "http",
+    "method": "GET",
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000010.0,
+    "url": "/tcli/x/10"
+   },
+   "op": "publish"
+  },
+  {
+   "ev": {
+    "id": 11,
+    "kind": "http",
+    "method": "GET",
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000011.0,
+    "url": "/tcli/x/11"
+   },
+   "op": "publish"
+  },
+  {
+   "op": "counters"
+  },
+  {
+   "cursor": 0,
+   "op": "events_since"
+  }
+ ],
+ "params": {
+  "budget": 1120,
+  "max_events": 100
+ },
+ "results": [
+  {
+   "rev": 1
+  },
+  {
+   "rev": 1
+  },
+  {
+   "rev": 1
+  },
+  {
+   "rev": 1
+  },
+  {
+   "rev": 1
+  },
+  {
+   "rev": 1
+  },
+  {
+   "rev": 1
+  },
+  {
+   "rev": 1
+  },
+  {
+   "rev": 1
+  },
+  {
+   "rev": 1
+  },
+  {
+   "rev": 1
+  },
+  {
+   "bytes": 1120,
+   "ring": 4,
+   "total": 11
+  },
+  {
+   "cursor": 11,
+   "rows": [
+    [
+     8,
+     1,
+     "http",
+     1700000008.0,
+     null,
+     "tcli",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     "GET",
+     "/tcli/x/8",
+     200,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     "done",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     9,
+     1,
+     "http",
+     1700000009.0,
+     null,
+     "tcli",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     "GET",
+     "/tcli/x/9",
+     200,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     "done",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     10,
+     1,
+     "http",
+     1700000010.0,
+     null,
+     "tcli",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     "GET",
+     "/tcli/x/10",
+     200,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     "done",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     11,
+     1,
+     "http",
+     1700000011.0,
+     null,
+     "tcli",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     "GET",
+     "/tcli/x/11",
+     200,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     "done",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   ]
+  }
+ ],
+ "with_store": false
+}

@@ -1,0 +1,65 @@
+{
+ "avail": null,
+ "batch_max": 500,
+ "body": {
+  "avail": null,
+  "events": [
+   {
+    "detector": "det-test",
+    "dur": 12.5,
+    "id": 1,
+    "kind": "http",
+    "local_id": 1,
+    "method": "GET",
+    "note": "ñandú ✓ 😀",
+    "port": 9902,
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "te": 1700000001.5,
+    "trace": "00000000000000000000000000000001",
+    "ts": 1700000001.0,
+    "url": "/tcli/ñ"
+   }
+  ],
+  "res": [],
+  "services": {}
+ },
+ "detector": "det-test",
+ "events": [
+  {
+   "dur": 12.5,
+   "id": 1,
+   "kind": "http",
+   "method": "GET",
+   "note": "ñandú ✓ 😀",
+   "port": 9902,
+   "req_body": {
+    "data": "no debe viajar en resumen",
+    "size": 0
+   },
+   "req_headers": [
+    [
+     "Host",
+     "x"
+    ]
+   ],
+   "res_headers": [
+    [
+     "Content-Type",
+     "application/json"
+    ]
+   ],
+   "service": "tcli",
+   "state": "done",
+   "status": 200,
+   "te": 1700000001.5,
+   "trace": "00000000000000000000000000000001",
+   "ts": 1700000001.0,
+   "url": "/tcli/ñ"
+  }
+ ],
+ "last_pushed": 0,
+ "res": [],
+ "services": {}
+}

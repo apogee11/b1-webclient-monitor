@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <ProjectReference Include="..\..\src\B1Monitor.Common\B1Monitor.Common.csproj" />
+    <ProjectReference Include="..\..\src\B1Monitor.Detector.Core\B1Monitor.Detector.Core.csproj" />
+    <ProjectReference Include="..\..\src\B1Monitor.Backend.Core\B1Monitor.Backend.Core.csproj" />
+    <!-- Solo para que la prueba real encuentre el exe compilado: se construye antes, pero no se referencia como ensamblado. -->
+    <ProjectReference Include="..\..\src\B1Monitor.Detector\B1Monitor.Detector.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\src\B1Monitor.Backend\B1Monitor.Backend.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Soporte compartido con otros proyectos de pruebas (por referencia de ficheros, DECISIONES §C) -->
+    <Compile Include="..\B1Monitor.Common.Tests\ServidorAltaFalso.cs" Link="Support\ServidorAltaFalso.cs" />
+    <Compile Include="..\B1Monitor.Detector.Tests\Support\BackendProcesoFixture.cs" Link="Support\BackendProcesoFixture.cs" />
+    <Compile Include="..\B1Monitor.Detector.Tests\Support\PuertosLibres.cs" Link="Support\PuertosLibres.cs" />
+    <Compile Include="..\B1Monitor.Detector.Tests\Support\RepoPaths.cs" Link="Support\RepoPaths.cs" />
+    <Compile Include="..\B1Monitor.Detector.Tests\Support\LanzadorDotnet.cs" Link="Support\LanzadorDotnet.cs" />
+  </ItemGroup>
+</Project>

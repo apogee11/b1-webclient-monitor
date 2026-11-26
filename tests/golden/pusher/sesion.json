@@ -1,0 +1,247 @@
+{
+ "avail": null,
+ "batch_max": 500,
+ "body": {
+  "avail": null,
+  "events": [
+   {
+    "detector": "det-test",
+    "dur": 12.5,
+    "id": 10,
+    "kind": "http",
+    "local_id": 10,
+    "method": "POST",
+    "port": 9902,
+    "req_body": {
+     "data": "{\"UserName\":\"u\"}"
+    },
+    "req_headers": [
+     [
+      "Host",
+      "x"
+     ]
+    ],
+    "res_headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ]
+    ],
+    "service": "servicelayer",
+    "state": "done",
+    "status": 200,
+    "te": 1700000010.5,
+    "trace": "0000000000000000000000000000000a",
+    "ts": 1700000010.0,
+    "url": "/b1s/v1/Login"
+   },
+   {
+    "detector": "det-test",
+    "dur": 12.5,
+    "id": 11,
+    "kind": "http",
+    "local_id": 11,
+    "method": "GET",
+    "port": 9902,
+    "req_body": {
+     "data": "no debe viajar en resumen",
+     "size": 0
+    },
+    "req_headers": [
+     [
+      "Host",
+      "x"
+     ]
+    ],
+    "res_headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ]
+    ],
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "te": 1700000011.5,
+    "trace": "0000000000000000000000000000000b",
+    "ts": 1700000011.0,
+    "url": "/tcli/service/data/user.svc"
+   },
+   {
+    "detector": "det-test",
+    "dur": 12.5,
+    "id": 12,
+    "kind": "http",
+    "local_id": 12,
+    "method": "POST",
+    "port": 9902,
+    "req_body": {
+     "data": "no debe viajar en resumen",
+     "size": 0
+    },
+    "req_headers": [
+     [
+      "Host",
+      "x"
+     ]
+    ],
+    "res_headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ]
+    ],
+    "service": "auth",
+    "state": "done",
+    "status": 200,
+    "te": 1700000012.5,
+    "trace": "0000000000000000000000000000000c",
+    "ts": 1700000012.0,
+    "url": "/auth/auth/logout?x=1"
+   },
+   {
+    "detector": "det-test",
+    "dur": 12.5,
+    "id": 13,
+    "kind": "http",
+    "local_id": 13,
+    "method": "GET",
+    "port": 9902,
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "te": 1700000013.5,
+    "trace": "0000000000000000000000000000000d",
+    "ts": 1700000013.0,
+    "url": "/tcli/co/x/13"
+   }
+  ],
+  "res": [],
+  "services": {}
+ },
+ "detector": "det-test",
+ "events": [
+  {
+   "dur": 12.5,
+   "id": 10,
+   "kind": "http",
+   "method": "POST",
+   "port": 9902,
+   "req_body": {
+    "data": "{\"UserName\":\"u\"}"
+   },
+   "req_headers": [
+    [
+     "Host",
+     "x"
+    ]
+   ],
+   "res_headers": [
+    [
+     "Content-Type",
+     "application/json"
+    ]
+   ],
+   "service": "servicelayer",
+   "state": "done",
+   "status": 200,
+   "te": 1700000010.5,
+   "trace": "0000000000000000000000000000000a",
+   "ts": 1700000010.0,
+   "url": "/b1s/v1/Login"
+  },
+  {
+   "dur": 12.5,
+   "id": 11,
+   "kind": "http",
+   "method": "GET",
+   "port": 9902,
+   "req_body": {
+    "data": "no debe viajar en resumen",
+    "size": 0
+   },
+   "req_headers": [
+    [
+     "Host",
+     "x"
+    ]
+   ],
+   "res_headers": [
+    [
+     "Content-Type",
+     "application/json"
+    ]
+   ],
+   "service": "tcli",
+   "state": "done",
+   "status": 200,
+   "te": 1700000011.5,
+   "trace": "0000000000000000000000000000000b",
+   "ts": 1700000011.0,
+   "url": "/tcli/service/data/user.svc"
+  },
+  {
+   "dur": 12.5,
+   "id": 12,
+   "kind": "http",
+   "method": "POST",
+   "port": 9902,
+   "req_body": {
+    "data": "no debe viajar en resumen",
+    "size": 0
+   },
+   "req_headers": [
+    [
+     "Host",
+     "x"
+    ]
+   ],
+   "res_headers": [
+    [
+     "Content-Type",
+     "application/json"
+    ]
+   ],
+   "service": "auth",
+   "state": "done",
+   "status": 200,
+   "te": 1700000012.5,
+   "trace": "0000000000000000000000000000000c",
+   "ts": 1700000012.0,
+   "url": "/auth/auth/logout?x=1"
+  },
+  {
+   "dur": 12.5,
+   "id": 13,
+   "kind": "http",
+   "method": "GET",
+   "port": 9902,
+   "req_body": {
+    "data": "no debe viajar en resumen",
+    "size": 0
+   },
+   "req_headers": [
+    [
+     "Host",
+     "x"
+    ]
+   ],
+   "res_headers": [
+    [
+     "Content-Type",
+     "application/json"
+    ]
+   ],
+   "service": "tcli",
+   "state": "done",
+   "status": 200,
+   "te": 1700000013.5,
+   "trace": "0000000000000000000000000000000d",
+   "ts": 1700000013.0,
+   "url": "/tcli/co/x/13"
+  }
+ ],
+ "last_pushed": 9,
+ "res": [],
+ "services": {}
+}

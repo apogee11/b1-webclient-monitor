@@ -1,0 +1,8 @@
+{
+  "name": "manual-installation-b1monitor",
+  "private": true,
+  "type": "module",
+  "description": "Builds Manual-Installation-B1Monitor.pdf from manual.md (node build.mjs)",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": { "marked": "^15.0.0", "puppeteer-core": "^24.0.0" }
+}

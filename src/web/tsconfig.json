@@ -1,0 +1,22 @@
+{
+	"compilerOptions": {
+		"target": "es2022",
+		"module": "es2022",
+		"moduleResolution": "node",
+		"sourceMap": true,
+		"inlineSources": true,
+		"skipLibCheck": true,
+		"allowJs": true,
+		"noEmit": true,
+		"strict": true,
+		"strictNullChecks": false,
+		"strictPropertyInitialization": false,
+		"rootDir": "./webapp",
+		"types": ["@sapui5/types"],
+		"paths": {
+			"sei/monitor/wc/*": ["./webapp/*"]
+		}
+	},
+	"include": ["./webapp/**/*"],
+	"exclude": ["./webapp/coverage/**/*"]
+}

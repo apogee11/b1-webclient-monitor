@@ -1,0 +1,139 @@
+{
+ "events": [
+  {
+   "_t_req_end": 1700000000.0005,
+   "dst": "127.0.0.1:9902",
+   "dur": 0.0,
+   "flow": 1,
+   "id": 1,
+   "kind": "http",
+   "method": "?",
+   "port": 9902,
+   "proto": "HTTP/1.1",
+   "req_headers": [],
+   "req_size": null,
+   "reqn": null,
+   "res_body": {
+    "ctype": "application/json",
+    "data": "{\"n\": 12, \"pad\": \"\", \"texto\": \"ñandú ✓\"}",
+    "enc_kind": "text",
+    "encoding": null,
+    "shown": 44,
+    "size": 44,
+    "truncated": false
+   },
+   "res_headers": [
+    [
+     "Content-Type",
+     "application/json"
+    ],
+    [
+     "Content-Length",
+     "44"
+    ]
+   ],
+   "res_size": 44,
+   "service": "tcli",
+   "src": "127.0.0.1:51007",
+   "src_proc": "gate",
+   "src_remote": false,
+   "state": "done",
+   "status": 200,
+   "status_text": "OK",
+   "te": 1700000000.0005,
+   "trace": null,
+   "ts": 1700000000.0005,
+   "ttfb": 0.0,
+   "url": "(request not captured)"
+  },
+  {
+   "_t_req_end": 1700000000.021,
+   "dst": "127.0.0.1:9902",
+   "dur": 20.5,
+   "flow": 1,
+   "host": "127.0.0.1:9902",
+   "id": 2,
+   "kind": "http",
+   "method": "GET",
+   "port": 9902,
+   "proto": "HTTP/1.1",
+   "req_body": {
+    "ctype": "",
+    "data": "",
+    "enc_kind": "text",
+    "encoding": null,
+    "shown": 0,
+    "size": 0,
+    "truncated": false
+   },
+   "req_headers": [
+    [
+     "Host",
+     "127.0.0.1:9902"
+    ]
+   ],
+   "req_size": 0,
+   "reqn": 1,
+   "res_body": {
+    "ctype": "application/json",
+    "data": "{\"n\": 13, \"pad\": \"\", \"texto\": \"ñandú ✓\"}",
+    "enc_kind": "text",
+    "encoding": null,
+    "shown": 44,
+    "size": 44,
+    "truncated": false
+   },
+   "res_headers": [
+    [
+     "Content-Type",
+     "application/json"
+    ],
+    [
+     "Content-Length",
+     "44"
+    ]
+   ],
+   "res_size": 44,
+   "service": "tcli",
+   "src": "127.0.0.1:51007",
+   "src_proc": "gate",
+   "src_remote": false,
+   "state": "done",
+   "status": 200,
+   "status_text": "OK",
+   "te": 1700000000.0415,
+   "trace": null,
+   "ts": 1700000000.021,
+   "ttfb": 20.5,
+   "url": "/tcli/second"
+  }
+ ],
+ "flows_open": 0,
+ "publications": [
+  [
+   1,
+   "done"
+  ],
+  [
+   2,
+   "pending"
+  ],
+  [
+   2,
+   "done"
+  ]
+ ],
+ "stats": {
+  "errors": 0,
+  "gaps": 0,
+  "matched": 6,
+  "packets": 6
+ },
+ "svc_stats": {
+  "tcli": [
+   51,
+   230,
+   2
+  ]
+ }
+}

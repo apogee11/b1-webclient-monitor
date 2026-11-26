@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="MailKit" Version="4.18.2" />
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.0" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
+    <ProjectReference Include="..\B1Monitor.Contracts\B1Monitor.Contracts.csproj" />
+    <ProjectReference Include="..\B1Monitor.Common\B1Monitor.Common.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Swagger UI (Apache-2.0, ver LICENCIA-swagger-ui.txt) embebido: la documentación no usa ningún CDN. -->
+    <EmbeddedResource Include="OpenApi\Assets\*" Exclude="OpenApi\Assets\LICENCIA-swagger-ui.txt" LogicalName="OpenApi.Assets.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="OpenApi\Assets\LICENCIA-swagger-ui.txt" LogicalName="OpenApi.Assets.LICENCIA-swagger-ui.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="B1Monitor.Backend.Tests" />
+  </ItemGroup>
+</Project>

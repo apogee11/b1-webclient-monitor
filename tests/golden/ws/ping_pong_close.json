@@ -1,0 +1,121 @@
+{
+ "corridas": [
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "ping",
+     "payload_hex": "70",
+     "size": 1,
+     "ts": 0.25
+    },
+    {
+     "note": null,
+     "op": "pong",
+     "payload_hex": "70",
+     "size": 1,
+     "ts": 0.25
+    },
+    {
+     "note": null,
+     "op": "close",
+     "payload_hex": "03e8627965",
+     "size": 5,
+     "ts": 0.25
+    }
+   ],
+   "modo": "golpe",
+   "sizes": 13
+  },
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "ping",
+     "payload_hex": "70",
+     "size": 1,
+     "ts": 2.25
+    },
+    {
+     "note": null,
+     "op": "pong",
+     "payload_hex": "70",
+     "size": 1,
+     "ts": 5.25
+    },
+    {
+     "note": null,
+     "op": "close",
+     "payload_hex": "03e8627965",
+     "size": 5,
+     "ts": 12.25
+    }
+   ],
+   "modo": "byte_a_byte",
+   "sizes": 1
+  },
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "ping",
+     "payload_hex": "70",
+     "size": 1,
+     "ts": 0.25
+    },
+    {
+     "note": null,
+     "op": "pong",
+     "payload_hex": "70",
+     "size": 1,
+     "ts": 0.25
+    },
+    {
+     "note": null,
+     "op": "close",
+     "payload_hex": "03e8627965",
+     "size": 5,
+     "ts": 0.25
+    }
+   ],
+   "modo": "aleatorio_a",
+   "sizes": [
+    13
+   ]
+  },
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "ping",
+     "payload_hex": "70",
+     "size": 1,
+     "ts": 0.25
+    },
+    {
+     "note": null,
+     "op": "pong",
+     "payload_hex": "70",
+     "size": 1,
+     "ts": 1.25
+    },
+    {
+     "note": null,
+     "op": "close",
+     "payload_hex": "03e8627965",
+     "size": 5,
+     "ts": 1.25
+    }
+   ],
+   "modo": "aleatorio_b",
+   "sizes": [
+    5,
+    8
+   ]
+  }
+ ],
+ "deflate": false,
+ "entrada_hex": "8901708a0170880503e8627965",
+ "max_body": 262144,
+ "nombre": "ping_pong_close"
+}

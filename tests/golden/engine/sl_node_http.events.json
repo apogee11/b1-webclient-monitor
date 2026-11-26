@@ -1,0 +1,105 @@
+{
+ "events": [
+  {
+   "_t_req_end": 1700000000.002,
+   "dst": "127.0.0.1:50003",
+   "dur": 20.5,
+   "flow": 1,
+   "host": "localhost:50003",
+   "id": 1,
+   "kind": "http",
+   "method": "POST",
+   "port": 50003,
+   "proto": "HTTP/1.1",
+   "req_body": {
+    "ctype": "",
+    "data": "{\"CompanyDB\":\"DEMO\",\"UserName\":\"test-user\",\"Password\":\"test-pass\"}",
+    "enc_kind": "text",
+    "encoding": null,
+    "shown": 66,
+    "size": 66,
+    "truncated": false
+   },
+   "req_headers": [
+    [
+     "Host",
+     "localhost:50003"
+    ],
+    [
+     "X-Forwarded-For",
+     "10.0.0.5"
+    ],
+    [
+     "User-Agent",
+     "Apache-HttpClient/5.2 (Java/21)"
+    ],
+    [
+     "Content-Length",
+     "66"
+    ]
+   ],
+   "req_size": 66,
+   "reqn": 1,
+   "res_body": {
+    "ctype": "application/json",
+    "data": "{\"SessionId\":\"test-session-0001\",\"SessionTimeout\":30}",
+    "enc_kind": "text",
+    "encoding": null,
+    "shown": 53,
+    "size": 53,
+    "truncated": false
+   },
+   "res_headers": [
+    [
+     "Set-Cookie",
+     "B1SESSION=test-session-0001; path=/"
+    ],
+    [
+     "Content-Type",
+     "application/json"
+    ],
+    [
+     "Content-Length",
+     "53"
+    ]
+   ],
+   "res_size": 53,
+   "service": "servicelayer",
+   "src": "127.0.0.1:52012",
+   "src_proc": "httpd.exe",
+   "src_remote": false,
+   "state": "done",
+   "status": 200,
+   "status_text": "OK",
+   "te": 1700000000.0225,
+   "trace": null,
+   "ts": 1700000000.002,
+   "ttfb": 20.5,
+   "url": "/b1s/v1/Login"
+  }
+ ],
+ "flows_open": 0,
+ "publications": [
+  [
+   1,
+   "pending"
+  ],
+  [
+   1,
+   "done"
+  ]
+ ],
+ "stats": {
+  "errors": 0,
+  "gaps": 0,
+  "matched": 8,
+  "packets": 8
+ },
+ "svc_stats": {
+  "servicelayer": [
+   212,
+   173,
+   1
+  ]
+ }
+}

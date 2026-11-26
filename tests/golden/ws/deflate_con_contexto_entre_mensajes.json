@@ -1,0 +1,92 @@
+{
+ "corridas": [
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "text",
+     "payload_hex": "7b226f70223a22676574222c226964223a312c226e616d65223a226162636465666768696a6b6c6d6e6f707172737475767778797a227d",
+     "size": 55,
+     "ts": 0.25
+    },
+    {
+     "note": "permessage-deflate: could not decompress",
+     "op": "text",
+     "payload_hex": "aa46d7664494360000",
+     "size": 9,
+     "ts": 0.25
+    }
+   ],
+   "modo": "golpe",
+   "sizes": 69
+  },
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "text",
+     "payload_hex": "7b226f70223a22676574222c226964223a312c226e616d65223a226162636465666768696a6b6c6d6e6f707172737475767778797a227d",
+     "size": 55,
+     "ts": 57.25
+    },
+    {
+     "note": "permessage-deflate: could not decompress",
+     "op": "text",
+     "payload_hex": "aa46d7664494360000",
+     "size": 9,
+     "ts": 68.25
+    }
+   ],
+   "modo": "byte_a_byte",
+   "sizes": 1
+  },
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "text",
+     "payload_hex": "7b226f70223a22676574222c226964223a312c226e616d65223a226162636465666768696a6b6c6d6e6f707172737475767778797a227d",
+     "size": 55,
+     "ts": 0.25
+    },
+    {
+     "note": "permessage-deflate: could not decompress",
+     "op": "text",
+     "payload_hex": "aa46d7664494360000",
+     "size": 9,
+     "ts": 0.25
+    }
+   ],
+   "modo": "aleatorio_a",
+   "sizes": [
+    69
+   ]
+  },
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "text",
+     "payload_hex": "7b226f70223a22676574222c226964223a312c226e616d65223a226162636465666768696a6b6c6d6e6f707172737475767778797a227d",
+     "size": 55,
+     "ts": 0.25
+    },
+    {
+     "note": "permessage-deflate: could not decompress",
+     "op": "text",
+     "payload_hex": "aa46d7664494360000",
+     "size": 9,
+     "ts": 0.25
+    }
+   ],
+   "modo": "aleatorio_b",
+   "sizes": [
+    69
+   ]
+  }
+ ],
+ "deflate": true,
+ "entrada_hex": "c138aa56ca2f50b2524a4f2d51d251ca4c51b232d451ca4bcc4d058a252625a7a4a6a567646665e7e4e6e5171416159794969557545629d50200c109aa46d7664494360000",
+ "max_body": 262144,
+ "nombre": "deflate_con_contexto_entre_mensajes"
+}

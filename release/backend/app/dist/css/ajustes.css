@@ -1,0 +1,198 @@
+/* Ajustes y Retención/Ubicaciones: tarjetas del mismo ancho, formulario en rejilla y acciones al pie. */
+.ajPage.sapMVBox {
+	align-items: stretch;
+	gap: 1rem;
+}
+
+.ajCard.sapMVBox {
+	box-sizing: border-box;
+	width: 100%;
+	padding: 0;
+}
+
+.ajCardHead {
+	margin-bottom: 0;
+}
+
+.ajCardHeadRow.sapMHBox {
+	width: 100%;
+	margin-bottom: 0.75rem;
+}
+
+.ajHint.sapMText {
+	display: block;
+	margin-top: 0.125rem;
+	font-size: var(--sapFontSize, 0.875rem);
+	color: var(--sapTextColor, #1d2d3e);
+}
+
+.ajNote.sapMText {
+	margin-top: 0.5rem;
+}
+
+/* Formulario: etiqueta arriba, campos a todo el ancho de su columna, sin sangrías raras */
+.ajForm.sapUiForm {
+	padding: 0;
+}
+
+/* Sin hueco entre el título de la sección y el primer campo */
+.ajForm .sapUiFormCLContainer,
+.ajForm .sapUiFormCLContainerCont {
+	margin-top: 0;
+	padding-top: 0;
+}
+
+.ajForm .sapUiFormCLContainer,
+.ajForm .sapUiFormCLElement {
+	max-width: 100%;
+}
+
+.ajForm .sapUiFormCLCell > .sapMInputBase,
+.ajForm .sapUiFormCLCell > .sapMSlt {
+	width: 100% !important;
+	max-width: none;
+}
+
+.ajForm .sapMLabel {
+	text-align: left;
+	white-space: normal;
+}
+
+.ajPath.sapMText {
+	word-break: break-all;
+	font-family: Consolas, "Courier New", monospace;
+	font-size: 0.8125rem;
+}
+
+/* Mensajes y acciones juntos, al pie de su tarjeta */
+.ajMsg.sapMMsgStrip {
+	margin-top: 0.75rem;
+}
+
+.ajActions.sapMHBox {
+	margin-top: 1rem;
+	gap: 0.5rem;
+}
+
+/* Tabla de grupos: ocupa el ancho de la tarjeta y el estado vacío es una invitación a actuar */
+.ajTable.sapMListTbl {
+	width: 100%;
+}
+
+.ajTable .sapMListNoData {
+	height: auto;
+	padding: 0;
+}
+
+.ajEmpty.sapMVBox {
+	box-sizing: border-box;
+	width: 100%;
+	padding: 1.5rem 1rem;
+	gap: 0.75rem;
+	text-align: center;
+	color: var(--sapContent_LabelColor, #556b82);
+}
+
+.ajEmptyIcon.sapUiIcon {
+	font-size: 2rem;
+	color: var(--sapContent_NonInteractiveIconColor, #758ca4);
+}
+
+/* La tarjeta ya es el contenedor: la sección no pinta otra caja detrás */
+.ajTable.sapMListTbl {
+	border-bottom: 0;
+}
+
+.ajTable .sapMListTblCnt,
+.ajTable .sapMListUl {
+	border-bottom: 0;
+}
+
+/* SMTP y retención en dos columnas equilibradas (3|3, 2|2) cuando cabe; una sola en pantallas estrechas */
+@media (min-width: 1000px) {
+	.ajForm:not(.ajFormRo) .sapUiFormCLContainerCont {
+		column-count: 2;
+		column-gap: 2.5rem;
+	}
+	.ajForm:not(.ajFormRo) .sapUiFormCLElement {
+		break-inside: avoid;
+		display: block;
+	}
+}
+
+/* Etiqueta arriba y campo a todo el ancho de su columna: no depende del ancho de la etiqueta */
+.ajForm .sapUiFormCLElement > div,
+.ajForm .sapUiFormCLElement > dt,
+.ajForm .sapUiFormCLElement > dd {
+	display: block;
+	float: none;
+	width: 100% !important;
+	box-sizing: border-box;
+}
+
+.ajForm .sapUiFormCLElement {
+	margin-bottom: 0.5rem;
+}
+
+html body .ajForm .sapUiFormElementLbl,
+html body .ajForm .sapUiFormElementLbl > .sapMLabel,
+html body .ajForm .sapMLabelInner {
+	text-align: left !important;
+	justify-content: flex-start !important;
+}
+
+html body .ajForm .sapMLabelInner {
+	display: block !important;
+}
+
+.ajForm .sapMLabel {
+	display: block;
+	padding-bottom: 0.125rem;
+}
+
+.ajForm .sapUiFormCLContainerCont,
+.ajForm .sapUiFormCLContainer {
+	padding-left: 0;
+	padding-right: 0;
+	margin-left: 0;
+	margin-right: 0;
+}
+
+/* Valores de solo lectura (Ocupado, Ubicaciones): etiqueta y valor con el mismo ritmo que los campos */
+.ajFormRo .sapUiFormCLElement {
+	margin-bottom: 0.5rem;
+}
+
+html body .ajForm .sapUiFormElementLbl,
+html body .ajForm .sapUiFormCLElement > div,
+.ajForm .sapUiFormCLElement > dt,
+.ajForm .sapUiFormCLElement > dd {
+	padding-left: 0;
+	padding-right: 0;
+}
+
+.ajForm .sapUiFormCLElement > dd {
+	margin: 0;
+}
+
+.ajTable.sapMListTbl {
+	margin-top: 0.75rem;
+}
+
+.ajForm.sapUiSimpleForm {
+	margin-bottom: -0.5rem;
+}
+
+/* Botones de la tarjeta (Edit / Save / Cancel) junto al título */
+.ajBtns.sapMHBox {
+	gap: 0.5rem;
+	flex-shrink: 0;
+}
+
+.ajCardHeadCol.sapMVBox {
+	margin-bottom: 0.75rem;
+}
+
+.ajTitleRow.sapMHBox {
+	gap: 0.75rem;
+}

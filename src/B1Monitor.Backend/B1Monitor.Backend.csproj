@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <AssemblyName>B1Monitor.Backend</AssemblyName>
+    <!-- Ver B1Monitor.Detector.csproj: dependiente del framework, sin apphost, se ejecuta con el dotnet.exe firmado por Microsoft. -->
+    <UseAppHost>false</UseAppHost>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\B1Monitor.Backend.Core\B1Monitor.Backend.Core.csproj" />
+  </ItemGroup>
+</Project>

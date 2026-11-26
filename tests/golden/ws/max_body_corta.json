@@ -1,0 +1,95 @@
+{
+ "corridas": [
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "text",
+     "payload_hex": "30313233343536373839",
+     "size": 16,
+     "ts": 0.25
+    },
+    {
+     "note": null,
+     "op": "ping",
+     "payload_hex": "30313233343536373839",
+     "size": 16,
+     "ts": 0.25
+    }
+   ],
+   "modo": "golpe",
+   "sizes": 36
+  },
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "text",
+     "payload_hex": "30313233343536373839",
+     "size": 16,
+     "ts": 17.25
+    },
+    {
+     "note": null,
+     "op": "ping",
+     "payload_hex": "30313233343536373839",
+     "size": 16,
+     "ts": 35.25
+    }
+   ],
+   "modo": "byte_a_byte",
+   "sizes": 1
+  },
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "text",
+     "payload_hex": "30313233343536373839",
+     "size": 16,
+     "ts": 0.25
+    },
+    {
+     "note": null,
+     "op": "ping",
+     "payload_hex": "30313233343536373839",
+     "size": 16,
+     "ts": 0.25
+    }
+   ],
+   "modo": "aleatorio_a",
+   "sizes": [
+    36
+   ]
+  },
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "text",
+     "payload_hex": "30313233343536373839",
+     "size": 16,
+     "ts": 3.25
+    },
+    {
+     "note": null,
+     "op": "ping",
+     "payload_hex": "30313233343536373839",
+     "size": 16,
+     "ts": 3.25
+    }
+   ],
+   "modo": "aleatorio_b",
+   "sizes": [
+    5,
+    7,
+    3,
+    21
+   ]
+  }
+ ],
+ "deflate": false,
+ "entrada_hex": "811030313233343536373839414243444546891030313233343536373839414243444546",
+ "max_body": 10,
+ "nombre": "max_body_corta"
+}

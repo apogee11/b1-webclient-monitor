@@ -1,0 +1,39 @@
+# Build output
+bin/
+obj/
+artifacts/
+dist/
+TestResults/
+*.user
+.vs/
+.vscode/
+*.zip
+
+# Web UI
+node_modules/
+.ui5/
+.ui5-tooling-modules/
+*.tsbuildinfo
+coverage/
+src/web/webapp/resources/
+src/web/webapp/test-resources/
+docs/installation-manual/manual.generado.html
+
+# Local data and secrets
+data/
+.env
+.env.*
+*.pfx
+*.p12
+*.pem
+*.key
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.log
+avisos.json
+runtime_settings.json
+
+# Versioned on purpose: prebuilt files used by the installers, and test fixtures
+!release/**
+!tests/golden/**

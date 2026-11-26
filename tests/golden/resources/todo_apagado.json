@@ -1,0 +1,109 @@
+{
+ "ncpu": 2,
+ "services": {
+  "tcli": {
+   "ports": [
+    9902
+   ]
+  }
+ },
+ "t0": 1790000000.0,
+ "sys0": [
+  0,
+  0
+ ],
+ "steps": [
+  {
+   "t": 1790000002.0,
+   "procs": {},
+   "reads": {},
+   "sys": [
+    10,
+    20
+   ],
+   "mem": [
+    100,
+    40
+   ],
+   "listeners": {},
+   "by_local": [],
+   "svc_stats": {}
+  },
+  {
+   "t": 1790000004.0,
+   "procs": {},
+   "reads": {},
+   "sys": [
+    10,
+    20
+   ],
+   "mem": [
+    100,
+    40
+   ],
+   "listeners": {},
+   "by_local": [],
+   "svc_stats": {}
+  }
+ ],
+ "samples": [
+  {
+   "t": 1790000002.0,
+   "sys": {
+    "cpu": 50.0,
+    "mem_used": 40,
+    "mem_total": 100,
+    "ncpu": 2
+   },
+   "svc": {
+    "tcli": {
+     "cpu": 0.0,
+     "ws": 0,
+     "priv": 0,
+     "thr": 0,
+     "hnd": 0,
+     "ior": 0,
+     "iow": 0,
+     "conn": 0,
+     "n": 0,
+     "up": 0,
+     "cpu_core": 0.0,
+     "pids": [],
+     "rx": 0,
+     "tx": 0,
+     "rps": 0.0
+    }
+   },
+   "slnodes": {}
+  },
+  {
+   "t": 1790000004.0,
+   "sys": {
+    "cpu": 0.0,
+    "mem_used": 40,
+    "mem_total": 100,
+    "ncpu": 2
+   },
+   "svc": {
+    "tcli": {
+     "cpu": 0.0,
+     "ws": 0,
+     "priv": 0,
+     "thr": 0,
+     "hnd": 0,
+     "ior": 0,
+     "iow": 0,
+     "conn": 0,
+     "n": 0,
+     "up": 0,
+     "cpu_core": 0.0,
+     "pids": [],
+     "rx": 0,
+     "tx": 0,
+     "rps": 0.0
+    }
+   },
+   "slnodes": {}
+  }
+ ]
+}

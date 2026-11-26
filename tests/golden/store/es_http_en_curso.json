@@ -1,0 +1,132 @@
+{
+ "max_events": 15000,
+ "ops": [
+  {
+   "ev": {
+    "id": 1,
+    "kind": "http",
+    "method": "GET",
+    "service": "tcli",
+    "state": "pending",
+    "status": null,
+    "ts": 1000.0,
+    "url": "/tcli/x/1"
+   },
+   "op": "put"
+  },
+  {
+   "ev": {
+    "id": 2,
+    "kind": "http",
+    "method": "GET",
+    "service": "tcli",
+    "state": "pending",
+    "status": null,
+    "ts": 1100.0,
+    "url": "/tcli/x/2"
+   },
+   "op": "put"
+  },
+  {
+   "ev": {
+    "id": 3,
+    "kind": "http",
+    "method": "GET",
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1100.0,
+    "url": "/tcli/x/3"
+   },
+   "op": "put"
+  },
+  {
+   "ev": {
+    "id": 4,
+    "kind": "flow",
+    "method": "GET",
+    "service": "tcli",
+    "state": "pending",
+    "status": null,
+    "ts": 1100.0,
+    "url": "/tcli/x/4"
+   },
+   "op": "put"
+  },
+  {
+   "ev": {
+    "id": 5,
+    "kind": "http",
+    "method": "GET",
+    "service": "tcli",
+    "state": "pending",
+    "status": null,
+    "ts": 1200.0,
+    "url": "/tcli/x/5"
+   },
+   "op": "put"
+  },
+  {
+   "op": "recent_pending",
+   "since": 0.0,
+   "upto": 5
+  },
+  {
+   "op": "recent_pending",
+   "since": 1050.0,
+   "upto": 5
+  },
+  {
+   "op": "recent_pending",
+   "since": 1050.0,
+   "upto": 1
+  },
+  {
+   "op": "recent_pending",
+   "since": 1300.0,
+   "upto": 5
+  },
+  {
+   "ev": {
+    "id": 2,
+    "kind": "http",
+    "method": "GET",
+    "rev": 2,
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1100.0,
+    "url": "/tcli/x/2"
+   },
+   "op": "put"
+  },
+  {
+   "op": "recent_pending",
+   "since": 0.0,
+   "upto": 5
+  }
+ ],
+ "results": [
+  null,
+  null,
+  null,
+  null,
+  null,
+  [
+   1,
+   2,
+   5
+  ],
+  [
+   2,
+   5
+  ],
+  [],
+  [],
+  null,
+  [
+   1,
+   5
+  ]
+ ]
+}

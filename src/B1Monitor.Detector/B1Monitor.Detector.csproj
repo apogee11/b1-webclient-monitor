@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>B1Monitor.Detector</AssemblyName>
+    <!-- Aplicacion dependiente del framework: solo ensamblados gestionados (B1Monitor.Detector.dll). Sin apphost (.exe) propio:
+         se ejecuta con el dotnet.exe firmado por Microsoft. -->
+    <UseAppHost>false</UseAppHost>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\B1Monitor.Detector.Core\B1Monitor.Detector.Core.csproj" />
+    <ProjectReference Include="..\B1Monitor.Detector.Windows\B1Monitor.Detector.Windows.csproj" />
+  </ItemGroup>
+</Project>

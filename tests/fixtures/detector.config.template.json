@@ -1,0 +1,145 @@
+{
+  "_comment": "Plantilla de desarrollo del detector: para usarla, copiarla fuera del repositorio y sustituir CHANGE_ME por un token aleatorio (el mismo que pone en la topologia del backend).",
+  "name": "detector-local",
+  "listen_host": "127.0.0.1",
+  "listen_port": 8911,
+  "token": "CHANGE_ME",
+  "_comment_token": "Se sustituye al crear .dev. Nunca guardes aqui un token real.",
+  "webclient_logs": "C:/Program Files/SAP/SAP Business One Web Client/logs",
+  "extra_interfaces": [],
+  "_comment_capture": "mode='auto' (por defecto): autodescubre todas las interfaces locales, igual que hoy. mode='explicit': solo abre las IPs listadas en 'interfaces' (+loopback si allow_loopback) - reduce el scope de captura a lo que el admin declara, en vez de vigilar todas las interfaces de la maquina.",
+  "_comment_sniffer": "Desarrollo: con el sniffer (raw sockets, Administrador) para ver cabeceras y cuerpos. En produccion el instalador deja sniffer=false (modo logs, ADR 0004) salvo -ConSniffer.",
+  "capture": {
+    "sniffer": true,
+    "mode": "auto",
+    "interfaces": [],
+    "allow_loopback": true
+  },
+  "_comment_push": "Este detector EMPUJA sus eventos al backend (conexion saliente). En desarrollo el backend va en HTTP plano, por eso allow_insecure_http.",
+  "push": {
+    "backend_url": "http://127.0.0.1:8909/api/ingest",
+    "ca_cert": "",
+    "batch_max_events": 500,
+    "interval_seconds": 1.5,
+    "timeout_seconds": 8.0,
+    "allow_insecure_http": true
+  },
+  "max_body_bytes": 262144,
+  "ring_events": 800,
+  "ring_bytes_budget": 5000000,
+  "ui_snapshot_events": 700,
+  "resource_interval": 3.0,
+  "resource_history": 200,
+  "resource_snapshot": 60,
+  "store_path": "",
+  "_comment_store_max_events": "Cola durable para el pusher ademas de detalle bajo demanda. Dimensionar >= tasa_pico_eventos_por_segundo x segundos_objetivo_de_caida_del_backend (p.ej. 20 ev/s x 600s de margen = 12000). Si se purga algo que el backend nunca confirmo, sube purged_unacked_total en GET /api/status.",
+  "store_max_events": 15000,
+  "export_max_events": 4000,
+  "events_page_limit": 500,
+  "resources_page_limit": 200,
+  "save_dir": "",
+  "_comment_availability": "Caidas de servicios: cada interval_seconds mira si los puertos de 'services' estan en escucha (sin abrir conexiones). remote_targets = servicios que corren en OTRO servidor sin detector (p. ej. SLD): connect() TCP corto, sin enviar datos. Ejemplo: {\"service\": \"sld\", \"host\": \"10.0.0.5\", \"port\": 40000}. Un servicio con \"probe\": false se ignora.",
+  "availability": {
+    "enabled": true,
+    "interval_seconds": 5,
+    "confirm_failures": 2,
+    "connect_timeout_seconds": 1.5,
+    "remote_targets": []
+  },
+  "services": {
+    "gate": {
+      "ports": [
+        4433
+      ],
+      "proto": "tls",
+      "desc": "Reverse proxy / entrada (navegador)"
+    },
+    "auth": {
+      "ports": [
+        9901
+      ],
+      "proto": "http",
+      "desc": "Login y sesion"
+    },
+    "tcli": {
+      "ports": [
+        9902
+      ],
+      "proto": "http",
+      "desc": "Backend principal"
+    },
+    "anly": {
+      "ports": [
+        9903
+      ],
+      "proto": "http",
+      "desc": "Analytics"
+    },
+    "extn": {
+      "ports": [
+        9904
+      ],
+      "proto": "http",
+      "desc": "Extensiones UI"
+    },
+    "noti": {
+      "ports": [
+        9905
+      ],
+      "proto": "http",
+      "desc": "Notificaciones + websocket"
+    },
+    "rept": {
+      "ports": [
+        9910
+      ],
+      "proto": "http",
+      "desc": "Reportes"
+    },
+    "servicelayer": {
+      "ports": [
+        50000,
+        50001,
+        50002,
+        50003,
+        50004,
+        50005,
+        50006,
+        50007,
+        50008,
+        50009,
+        50010
+      ],
+      "proto": "tls",
+      "desc": "Service Layer (Apache b1s, HTTPS)"
+    },
+    "sld": {
+      "ports": [
+        40000
+      ],
+      "proto": "tls",
+      "desc": "SLD (HTTPS)"
+    },
+    "keycloak": {
+      "ports": [
+        40020
+      ],
+      "proto": "tls",
+      "desc": "Keycloak / Server Tools Authentication (HTTPS)"
+    },
+    "licenseservice": {
+      "ports": [
+        40002
+      ],
+      "proto": "tls",
+      "desc": "License Service (HTTPS)"
+    },
+    "jobservice": {
+      "ports": [
+        40004
+      ],
+      "proto": "tls",
+      "desc": "Job Service (HTTPS)"
+    }
+  }
+}

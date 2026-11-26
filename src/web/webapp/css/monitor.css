@@ -1,0 +1,303 @@
+/* Estilos del monitor adaptados del PoC (chips, tráfico, detalle, recursos) */
+:root {
+	--monitor-line: var(--sapGroup_ContentBorderColor, #dfe3e8);
+	--monitor-ok: #1a8a4a;
+	--monitor-warn: #b7791f;
+	--monitor-redir: #7a5af8;
+	--monitor-bg: var(--sapBackgroundColor, #f6f7f9);
+}
+
+.muted {
+	color: var(--muted, var(--sapContent_LabelColor));
+}
+
+.hidden {
+	display: none !important;
+}
+
+/* ---------------- chips de servicios ---------------- */
+.monitorChips,
+#chipsBox {
+	display: flex;
+	gap: 8px;
+	flex-wrap: wrap;
+	padding: 4px 0;
+}
+
+.monitorChip,
+.chip {
+	border: 1px solid var(--monitor-line);
+	border-left: 4px solid var(--c, #888);
+	border-radius: 6px;
+	padding: 4px 10px;
+	cursor: pointer;
+	background: var(--panel2, var(--sapList_Background));
+	min-width: 118px;
+	user-select: none;
+}
+
+.monitorChip.off,
+.chip.off {
+	opacity: 0.4;
+}
+
+.monitorChip b,
+.chip b {
+	display: block;
+	font-size: 12px;
+}
+
+.monitorChip small,
+.chip small {
+	color: var(--muted, var(--sapContent_LabelColor));
+	font-size: 11px;
+	display: block;
+	white-space: nowrap;
+}
+
+.monitorChip .e,
+.chip .e {
+	color: var(--err, var(--sapNegativeColor));
+}
+
+/* ---------------- layout tráfico ---------------- */
+.monitorTrafficSplit {
+	display: flex;
+	min-height: 420px;
+	width: 100%;
+	gap: 0;
+}
+
+.monitorTrafficTableWrap {
+	flex: 1;
+	min-width: 0;
+	overflow: auto;
+}
+
+.monitorDetailPanel {
+	width: 42%;
+	min-width: 320px;
+	max-width: 900px;
+	border-left: 1px solid var(--monitor-line);
+	background: var(--panel, var(--sapGroup_ContentBackground));
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+.monitorDetailBody {
+	flex: 1;
+	overflow: auto;
+	padding: 8px 4px;
+	font-family: var(--mono, ui-monospace, Consolas, monospace);
+	font-size: 12px;
+}
+
+/* tabla tráfico (clases inyectadas en celdas / filas DOM) */
+.smartTableMinHeight .sapMListTbl tr.fresh,
+tr.fresh {
+	animation: monitorFresh 1.2s ease-out;
+}
+
+@keyframes monitorFresh {
+	from {
+		background: color-mix(in srgb, var(--accent, #2a6df4) 30%, transparent);
+	}
+}
+
+.svc {
+	display: inline-block;
+	padding: 0 7px;
+	border-radius: 9px;
+	color: #fff;
+	background: var(--c, #888);
+	font-size: 11px;
+}
+
+.tag {
+	display: inline-block;
+	padding: 0 6px;
+	border-radius: 4px;
+	border: 1px solid var(--monitor-line);
+	font-size: 11px;
+	color: var(--muted, var(--sapContent_LabelColor));
+}
+
+.tag.tls {
+	color: var(--monitor-warn);
+	border-color: var(--monitor-warn);
+}
+
+.tag.ws {
+	color: var(--monitor-redir);
+	border-color: var(--monitor-redir);
+}
+
+.st {
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.s2 {
+	color: var(--monitor-ok);
+}
+
+.s3 {
+	color: var(--monitor-redir);
+}
+
+.s4 {
+	color: var(--monitor-warn);
+}
+
+.s5 {
+	color: var(--err, var(--sapNegativeColor));
+}
+
+.s0 {
+	color: var(--muted, var(--sapContent_LabelColor));
+}
+
+.monitorMono,
+.mono {
+	font-family: var(--mono, ui-monospace, Consolas, monospace);
+}
+
+/* detalle HTML (kv, pre, note…) */
+.monitorDetailBody .kv {
+	display: grid;
+	grid-template-columns: 150px 1fr;
+	gap: 3px 12px;
+	margin: 0 0 14px;
+}
+
+.monitorDetailBody .kv dt {
+	color: var(--muted, var(--sapContent_LabelColor));
+}
+
+.monitorDetailBody .kv dd {
+	margin: 0;
+	word-break: break-all;
+}
+
+.monitorDetailBody h4 {
+	margin: 14px 0 6px;
+	font-size: 12px;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: var(--muted, var(--sapContent_LabelColor));
+}
+
+.monitorDetailBody pre.body {
+	margin: 0;
+	padding: 10px;
+	background: var(--panel2, var(--sapList_Background));
+	border: 1px solid var(--monitor-line);
+	border-radius: 6px;
+	overflow: auto;
+	max-height: 60vh;
+	font: 12px/1.45 var(--mono, ui-monospace, Consolas, monospace);
+	white-space: pre-wrap;
+	word-break: break-all;
+}
+
+.monitorDetailBody .note {
+	padding: 8px 10px;
+	border-left: 3px solid var(--monitor-warn);
+	background: var(--panel2, var(--sapList_Background));
+	margin: 0 0 12px;
+	border-radius: 3px;
+}
+
+.monitorDetailBody a.rel {
+	display: block;
+	color: var(--text, var(--sapTextColor));
+	text-decoration: none;
+	padding: 3px 6px;
+	border-radius: 4px;
+	font-family: var(--mono, ui-monospace, Consolas, monospace);
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.monitorDetailBody a.rel:hover {
+	background: var(--panel2, var(--sapList_Background));
+}
+
+.monitorDetailBody a.rel.cur {
+	background: color-mix(in srgb, var(--accent, #2a6df4) 16%, transparent);
+}
+
+@media (max-width: 900px) {
+	.monitorTrafficSplit {
+		flex-direction: column;
+	}
+
+	.monitorDetailPanel {
+		width: 100%;
+		max-width: none;
+		min-height: 45vh;
+		border-left: 0;
+		border-top: 1px solid var(--monitor-line);
+	}
+}
+
+/* ---------------- usuarios / sesiones ---------------- */
+.monitorSessionsSplit {
+	gap: 1rem;
+	flex-wrap: wrap;
+}
+
+.monitorSessionsPane {
+	min-width: 28rem;
+	flex: 1 1 28rem;
+	box-sizing: border-box;
+}
+
+.monitorSessionsTable {
+	width: 100%;
+}
+
+.monitorSessionsTable .sapMListTbl {
+	table-layout: fixed;
+}
+
+.monitorSessionsTable .monitorSessionExpandBtn {
+	min-width: 1.75rem;
+	max-width: 1.75rem;
+	padding: 0;
+	margin-inline-end: 0.125rem;
+}
+
+/* Fila de usuario desconectado (o episodio histórico cerrado): toda la row en gris */
+.monitorSessionsTable .sapMListTblRow[data-sess-on="0"] {
+	opacity: 0.58;
+	filter: grayscale(0.85);
+	color: var(--sapContent_LabelColor, #6a6d70);
+}
+
+.monitorSessionsTable .sapMListTblRow[data-sess-on="0"] .sapMObjectStatus {
+	opacity: 0.9;
+}
+
+/* Episodios del historial (bajo el usuario desplegado) */
+.monitorSessionsTable .sapMListTblRow[data-sess-hist="1"] .monitorSessionUser {
+	padding-left: 0.25rem;
+	font-style: italic;
+	color: var(--sapContent_LabelColor, #6a6d70);
+}
+
+/* Activas apiladas del mismo usuario (sin flecha): alineadas con la de arriba */
+.monitorSessionsTable .sapMListTblRow[data-sess-sib="1"] .monitorSessionUser {
+	color: var(--sapContent_LabelColor, #6a6d70);
+}
+
+@media (max-width: 1100px) {
+	.monitorSessionsSplit {
+		flex-direction: column;
+	}
+	.monitorSessionsPane {
+		width: 100% !important;
+		min-width: 0;
+	}
+}

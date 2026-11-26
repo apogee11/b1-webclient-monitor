@@ -1,0 +1,20 @@
+2026-11-18 14:46:29.456 [0000000000000000a1b2c3d4e5f60005] [Gate --> Auth] --- Auth:> Start processing request: GET /auth/sp/login
+2026-11-18 14:46:31.622 [0000000000000000a1b2c3d4e5f60005] [Auth --> DB  ] --- Auth:> Start executing statement: select "Language", "DfltsGroup" from "DEMODB".dbo.OUSR where "USER_CODE" = ? 
+2026-11-18 14:46:31.770 [0000000000000000a1b2c3d4e5f60005] [Auth <-- DB  ] --- Auth:> Finished executing statement: select "Language", "DfltsGroup" from "DEMODB".dbo.OUSR where "USER_CODE" = ?  in [ 148 ]ms
+2026-11-18 14:46:31.791 [0000000000000000a1b2c3d4e5f60005] [Auth --> DB  ] --- Auth:> Start executing statement: select "SysLang" from "DEMODB".dbo.OLNG where "Code" = ? 
+2026-11-18 14:46:31.811 [0000000000000000a1b2c3d4e5f60005] [Auth <-- DB  ] --- Auth:> Finished executing statement: select "SysLang" from "DEMODB".dbo.OLNG where "Code" = ?  in [ 20 ]ms
+2026-11-18 14:46:31.851 [0000000000000000a1b2c3d4e5f60005] [Auth --> Svcl] --- Auth:> Start sending request: POST https://HOSTSAP:50000/b1s/v1/LicenseService_GetInstallationNumber
+2026-11-18 14:46:47.656 [0000000000000000a1b2c3d4e5f60005] [Auth <-- Svcl] --- Auth:> Received response of request: POST https://HOSTSAP:50000/b1s/v1/LicenseService_GetInstallationNumber in [ 15802 ]ms
+2026-11-18 14:46:49.092 [0000000000000000a1b2c3d4e5f60005] [Auth --> DB  ] --- Auth:> Start executing statement: select "Locked" from "DEMODB".dbo.OUSR where "USER_CODE" = ? 
+2026-11-18 14:46:49.124 [0000000000000000a1b2c3d4e5f60005] [Auth <-- DB  ] --- Auth:> Finished executing statement: select "Locked" from "DEMODB".dbo.OUSR where "USER_CODE" = ?  in [ 31 ]ms
+2026-11-18 14:46:49.132 [0000000000000000a1b2c3d4e5f60005] [Auth --> DB  ] --- Auth:> Start executing statement: select @@SPID AS SESSIONID
+2026-11-18 14:46:49.134 [0000000000000000a1b2c3d4e5f60005] [Auth <-- DB  ] --- Auth:> Finished executing statement: select @@SPID AS SESSIONID in [ 1 ]ms
+2026-11-18 14:46:49.135 [0000000000000000a1b2c3d4e5f60005] [Auth --> DB  ] --- Auth:> Start executing statement: select "USERID" from "DEMODB".dbo.OUSR where "USER_CODE" = ? 
+2026-11-18 14:46:49.138 [0000000000000000a1b2c3d4e5f60005] [Auth <-- DB  ] --- Auth:> Finished executing statement: select "USERID" from "DEMODB".dbo.OUSR where "USER_CODE" = ?  in [ 3 ]ms
+2026-11-18 14:46:49.139 [0000000000000000a1b2c3d4e5f60005] [Auth --> DB  ] --- Auth:> Start executing statement: SELECT * FROM "DEMODB".dbo.OTIZ ORDER BY "Id" DESC
+2026-11-18 14:46:49.148 [0000000000000000a1b2c3d4e5f60005] [Auth <-- DB  ] --- Auth:> Finished executing statement: SELECT * FROM "DEMODB".dbo.OTIZ ORDER BY "Id" DESC in [ 9 ]ms
+2026-11-18 14:46:49.148 [0000000000000000a1b2c3d4e5f60005] [Auth --> DB  ] --- Auth:> Start executing statement: SELECT SYSDATETIMEOFFSET()
+2026-11-18 14:46:49.157 [0000000000000000a1b2c3d4e5f60005] [Auth <-- DB  ] --- Auth:> Finished executing statement: SELECT SYSDATETIMEOFFSET() in [ 8 ]ms
+2026-11-18 14:46:49.173 [0000000000000000a1b2c3d4e5f60005] [Auth --> Svcl] --- Auth:> Start sending request: POST https://HOSTSAP:50000/b1s/v1/CompanyService_LogLoginAction
+2026-11-18 14:46:56.649 [0000000000000000a1b2c3d4e5f60005] [Auth <-- Svcl] --- Auth:> Received response of request: POST https://HOSTSAP:50000/b1s/v1/CompanyService_LogLoginAction in [ 7474 ]ms
+2026-11-18 14:46:56.650 [0000000000000000a1b2c3d4e5f60005] [Gate <-- Auth] --- Auth:> Finished processing request in [ 27194 ]ms

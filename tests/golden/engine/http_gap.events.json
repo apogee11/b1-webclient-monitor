@@ -1,0 +1,139 @@
+{
+ "events": [
+  {
+   "_t_req_end": 1700000000.002,
+   "dst": "127.0.0.1:9902",
+   "dur": 32.0,
+   "flow": 1,
+   "host": "127.0.0.1:9902",
+   "id": 1,
+   "kind": "http",
+   "method": "GET",
+   "port": 9902,
+   "proto": "HTTP/1.1",
+   "req_body": {
+    "ctype": "",
+    "data": "",
+    "enc_kind": "text",
+    "encoding": null,
+    "shown": 0,
+    "size": 0,
+    "truncated": false
+   },
+   "req_headers": [
+    [
+     "Host",
+     "127.0.0.1:9902"
+    ]
+   ],
+   "req_size": 0,
+   "reqn": 1,
+   "res_body": {
+    "ctype": "application/json",
+    "data": "{\"n\": 11, \"pad\": \"\", \"texto\": \"ñandú ✓\"}",
+    "enc_kind": "text",
+    "encoding": null,
+    "shown": 44,
+    "size": 44,
+    "truncated": false
+   },
+   "res_headers": [
+    [
+     "Content-Type",
+     "application/json"
+    ],
+    [
+     "Content-Length",
+     "44"
+    ]
+   ],
+   "res_size": 44,
+   "service": "tcli",
+   "src": "127.0.0.1:51006",
+   "src_proc": "gate",
+   "src_remote": false,
+   "state": "done",
+   "status": 200,
+   "status_text": "OK",
+   "te": 1700000000.034,
+   "trace": null,
+   "ts": 1700000000.002,
+   "ttfb": 11.0,
+   "url": "/tcli/gap"
+  },
+  {
+   "_t_req_end": 1700000000.0235,
+   "dst": "127.0.0.1:9902",
+   "dur": 11.5,
+   "flow": 1,
+   "host": "127.0.0.1:9902",
+   "id": 2,
+   "kind": "http",
+   "method": "GET",
+   "note": "Connection closed without a captured response",
+   "port": 9902,
+   "proto": "HTTP/1.1",
+   "req_body": {
+    "ctype": "",
+    "data": "",
+    "enc_kind": "text",
+    "encoding": null,
+    "shown": 0,
+    "size": 0,
+    "truncated": false
+   },
+   "req_headers": [
+    [
+     "Host",
+     "127.0.0.1:9902"
+    ]
+   ],
+   "req_size": 0,
+   "reqn": 2,
+   "res_headers": [],
+   "res_size": null,
+   "service": "tcli",
+   "src": "127.0.0.1:51006",
+   "src_proc": "gate",
+   "src_remote": false,
+   "state": "aborted",
+   "status": null,
+   "te": 1700000000.035,
+   "trace": null,
+   "ts": 1700000000.0235,
+   "url": "/tcli/after-gap"
+  }
+ ],
+ "flows_open": 0,
+ "publications": [
+  [
+   1,
+   "pending"
+  ],
+  [
+   2,
+   "pending"
+  ],
+  [
+   1,
+   "done"
+  ],
+  [
+   2,
+   "aborted"
+  ]
+ ],
+ "stats": {
+  "errors": 0,
+  "gaps": 1,
+  "matched": 11,
+  "packets": 11
+ },
+ "svc_stats": {
+  "tcli": [
+   102,
+   2931,
+   1
+  ]
+ }
+}

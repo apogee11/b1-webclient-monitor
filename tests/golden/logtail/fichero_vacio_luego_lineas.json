@@ -1,0 +1,53 @@
+{
+ "now": 1790000000.0,
+ "steps": [
+  {
+   "op": "write",
+   "file": "gate-access-2026-09-21-0.log",
+   "text": ""
+  },
+  {
+   "op": "scan"
+  },
+  {
+   "op": "write",
+   "file": "gate-access-2026-09-21-0.log",
+   "text": "INFO nada AccessLog - 10.0.0.77 - - [21/Sep/2026:16:13:15 +0200] \"GET /v/1 HTTP/1.1\" 200 512 120\n"
+  },
+  {
+   "op": "scan"
+  }
+ ],
+ "results": [
+  [],
+  [
+   {
+    "id": 1,
+    "kind": "http",
+    "ts": 1789999999.68,
+    "te": 1789999999.8,
+    "state": "done",
+    "proto": "HTTPS (access log)",
+    "method": "GET",
+    "url": "/v/1",
+    "status": 200,
+    "req_size": null,
+    "res_size": 512,
+    "dur": 120.0,
+    "ttfb": null,
+    "trace": null,
+    "src": "10.0.0.77",
+    "src_proc": null,
+    "src_remote": true,
+    "dst": "gate:4433",
+    "service": "gate",
+    "port": 4433,
+    "flow": null,
+    "source": "gate-access-log",
+    "req_headers": [],
+    "res_headers": [],
+    "note": "Entry to the gate over TLS: only what the access log records (no headers or body). Approximate time: the log only has whole seconds (log time: 21/Sep/2026:16:13:15 +0200)."
+   }
+  ]
+ ]
+}

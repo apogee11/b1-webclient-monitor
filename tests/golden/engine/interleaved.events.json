@@ -1,0 +1,163 @@
+{
+ "events": [
+  {
+   "_t_req_end": 1700000000.002,
+   "dst": "127.0.0.1:9902",
+   "dur": 11.0,
+   "flow": 1,
+   "host": "127.0.0.1:9902",
+   "id": 1,
+   "kind": "http",
+   "method": "GET",
+   "port": 9902,
+   "proto": "HTTP/1.1",
+   "req_body": {
+    "ctype": "",
+    "data": "",
+    "enc_kind": "text",
+    "encoding": null,
+    "shown": 0,
+    "size": 0,
+    "truncated": false
+   },
+   "req_headers": [
+    [
+     "Host",
+     "127.0.0.1:9902"
+    ]
+   ],
+   "req_size": 0,
+   "reqn": 1,
+   "res_body": {
+    "ctype": "application/json",
+    "data": "{\"n\": 21, \"pad\": \"\", \"texto\": \"ñandú ✓\"}",
+    "enc_kind": "text",
+    "encoding": null,
+    "shown": 44,
+    "size": 44,
+    "truncated": false
+   },
+   "res_headers": [
+    [
+     "Content-Type",
+     "application/json"
+    ],
+    [
+     "Content-Length",
+     "44"
+    ]
+   ],
+   "res_size": 44,
+   "service": "tcli",
+   "src": "127.0.0.1:51030",
+   "src_proc": "gate",
+   "src_remote": false,
+   "state": "done",
+   "status": 200,
+   "status_text": "OK",
+   "te": 1700000000.013,
+   "trace": null,
+   "ts": 1700000000.002,
+   "ttfb": 10.5,
+   "url": "/tcli/a"
+  },
+  {
+   "_t_req_end": 1700000000.0022,
+   "dst": "127.0.0.1:9905",
+   "dur": 6.0,
+   "flow": 2,
+   "host": "127.0.0.1:9902",
+   "id": 2,
+   "kind": "http",
+   "method": "GET",
+   "port": 9905,
+   "proto": "HTTP/1.1",
+   "req_body": {
+    "ctype": "",
+    "data": "",
+    "enc_kind": "text",
+    "encoding": null,
+    "shown": 0,
+    "size": 0,
+    "truncated": false
+   },
+   "req_headers": [
+    [
+     "Host",
+     "127.0.0.1:9902"
+    ]
+   ],
+   "req_size": 0,
+   "reqn": 1,
+   "res_body": {
+    "ctype": "application/json",
+    "data": "{\"n\": 22, \"pad\": \"\", \"texto\": \"ñandú ✓\"}",
+    "enc_kind": "text",
+    "encoding": null,
+    "shown": 44,
+    "size": 44,
+    "truncated": false
+   },
+   "res_headers": [
+    [
+     "Content-Type",
+     "application/json"
+    ],
+    [
+     "Content-Length",
+     "44"
+    ]
+   ],
+   "res_size": 44,
+   "service": "noti",
+   "src": "127.0.0.1:51031",
+   "src_proc": "gate",
+   "src_remote": false,
+   "state": "done",
+   "status": 200,
+   "status_text": "OK",
+   "te": 1700000000.0082,
+   "trace": null,
+   "ts": 1700000000.0022,
+   "ttfb": 5.5,
+   "url": "/noti/b"
+  }
+ ],
+ "flows_open": 0,
+ "publications": [
+  [
+   1,
+   "pending"
+  ],
+  [
+   2,
+   "pending"
+  ],
+  [
+   2,
+   "done"
+  ],
+  [
+   1,
+   "done"
+  ]
+ ],
+ "stats": {
+  "errors": 0,
+  "gaps": 0,
+  "matched": 18,
+  "packets": 18
+ },
+ "svc_stats": {
+  "noti": [
+   46,
+   115,
+   1
+  ],
+  "tcli": [
+   46,
+   115,
+   1
+  ]
+ }
+}

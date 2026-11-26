@@ -1,0 +1,6 @@
+2026-11-18 14:46:13.486 [0000000000000000a1b2c3d4e5f60006] [Page --> Gate] --- Gate:> Start processing request: GET /tcli/dbtype/get.svc
+2026-11-18 14:46:13.520 [0000000000000000a1b2c3d4e5f60006] [Page <-- Gate] --- Gate:> Finished processing request in [ 73 ]ms
+2026-11-18 14:46:16.619 [0000000000000000a1b2c3d4e5f60007] [Page --> Gate] --- Gate:> Start processing request: GET /tcli/dbtype/get.svc
+2026-11-18 14:46:16.621 [0000000000000000a1b2c3d4e5f60007] [Page <-- Gate] --- Gate:> Finished processing request in [ 2 ]ms
+2026-11-18 14:46:16.657 [0000000000000000a1b2c3d4e5f60008] [Page --> Gate] --- Gate:> Start processing request: GET /tcli/service/data/user.svc
+2026-11-18 14:46:16.658 [0000000000000000a1b2c3d4e5f60009] [Page --> Gate] --- Gate:> Start processing request: GET /tcli/api/OFPR/search

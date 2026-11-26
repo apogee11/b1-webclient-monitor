@@ -1,0 +1,254 @@
+{
+ "config": {
+  "services": {
+   "tcli": {
+    "ports": [
+     9902
+    ]
+   }
+  },
+  "availability": {
+   "confirm_failures": 3,
+   "interval_seconds": 0.2,
+   "remote_targets": [
+    {
+     "service": "sld",
+     "host": "10.0.0.9",
+     "port": 40000
+    },
+    {
+     "service": "kc",
+     "host": "10.0.0.9",
+     "port": 40020,
+     "label": "Keycloak remoto"
+    },
+    {
+     "service": "malo",
+     "host": "x"
+    },
+    {
+     "service": "malo2",
+     "host": "y",
+     "port": "no"
+    }
+   ]
+  }
+ },
+ "cycles": [
+  {
+   "t": 1.0,
+   "listening": [
+    9902
+   ],
+   "remote_up": [
+    "10.0.0.9:40000",
+    "10.0.0.9:40020"
+   ]
+  },
+  {
+   "t": 2.0,
+   "listening": [
+    9902
+   ],
+   "remote_up": [
+    "10.0.0.9:40020"
+   ]
+  },
+  {
+   "t": 3.0,
+   "listening": [
+    9902
+   ],
+   "remote_up": [
+    "10.0.0.9:40020"
+   ]
+  },
+  {
+   "t": 4.0,
+   "listening": [
+    9902
+   ],
+   "remote_up": [
+    "10.0.0.9:40020"
+   ]
+  },
+  {
+   "t": 5.0,
+   "listening": [
+    9902
+   ],
+   "remote_up": [
+    "10.0.0.9:40000",
+    "10.0.0.9:40020"
+   ]
+  }
+ ],
+ "snapshots": [
+  null,
+  {
+   "t": 1.0,
+   "interval": 1.0,
+   "targets": [
+    {
+     "k": "tcli:9902",
+     "svc": "tcli",
+     "port": 9902,
+     "host": null,
+     "label": "tcli",
+     "up": true,
+     "since": 1.0
+    },
+    {
+     "k": "sld:40000@10.0.0.9",
+     "svc": "sld",
+     "port": 40000,
+     "host": "10.0.0.9",
+     "label": "sld (10.0.0.9)",
+     "up": true,
+     "since": 1.0
+    },
+    {
+     "k": "kc:40020@10.0.0.9",
+     "svc": "kc",
+     "port": 40020,
+     "host": "10.0.0.9",
+     "label": "Keycloak remoto",
+     "up": true,
+     "since": 1.0
+    }
+   ]
+  },
+  {
+   "t": 2.0,
+   "interval": 1.0,
+   "targets": [
+    {
+     "k": "tcli:9902",
+     "svc": "tcli",
+     "port": 9902,
+     "host": null,
+     "label": "tcli",
+     "up": true,
+     "since": 1.0
+    },
+    {
+     "k": "sld:40000@10.0.0.9",
+     "svc": "sld",
+     "port": 40000,
+     "host": "10.0.0.9",
+     "label": "sld (10.0.0.9)",
+     "up": true,
+     "since": 1.0
+    },
+    {
+     "k": "kc:40020@10.0.0.9",
+     "svc": "kc",
+     "port": 40020,
+     "host": "10.0.0.9",
+     "label": "Keycloak remoto",
+     "up": true,
+     "since": 1.0
+    }
+   ]
+  },
+  {
+   "t": 3.0,
+   "interval": 1.0,
+   "targets": [
+    {
+     "k": "tcli:9902",
+     "svc": "tcli",
+     "port": 9902,
+     "host": null,
+     "label": "tcli",
+     "up": true,
+     "since": 1.0
+    },
+    {
+     "k": "sld:40000@10.0.0.9",
+     "svc": "sld",
+     "port": 40000,
+     "host": "10.0.0.9",
+     "label": "sld (10.0.0.9)",
+     "up": true,
+     "since": 1.0
+    },
+    {
+     "k": "kc:40020@10.0.0.9",
+     "svc": "kc",
+     "port": 40020,
+     "host": "10.0.0.9",
+     "label": "Keycloak remoto",
+     "up": true,
+     "since": 1.0
+    }
+   ]
+  },
+  {
+   "t": 4.0,
+   "interval": 1.0,
+   "targets": [
+    {
+     "k": "tcli:9902",
+     "svc": "tcli",
+     "port": 9902,
+     "host": null,
+     "label": "tcli",
+     "up": true,
+     "since": 1.0
+    },
+    {
+     "k": "sld:40000@10.0.0.9",
+     "svc": "sld",
+     "port": 40000,
+     "host": "10.0.0.9",
+     "label": "sld (10.0.0.9)",
+     "up": false,
+     "since": 2.0
+    },
+    {
+     "k": "kc:40020@10.0.0.9",
+     "svc": "kc",
+     "port": 40020,
+     "host": "10.0.0.9",
+     "label": "Keycloak remoto",
+     "up": true,
+     "since": 1.0
+    }
+   ]
+  },
+  {
+   "t": 5.0,
+   "interval": 1.0,
+   "targets": [
+    {
+     "k": "tcli:9902",
+     "svc": "tcli",
+     "port": 9902,
+     "host": null,
+     "label": "tcli",
+     "up": true,
+     "since": 1.0
+    },
+    {
+     "k": "sld:40000@10.0.0.9",
+     "svc": "sld",
+     "port": 40000,
+     "host": "10.0.0.9",
+     "label": "sld (10.0.0.9)",
+     "up": true,
+     "since": 5.0
+    },
+    {
+     "k": "kc:40020@10.0.0.9",
+     "svc": "kc",
+     "port": 40020,
+     "host": "10.0.0.9",
+     "label": "Keycloak remoto",
+     "up": true,
+     "since": 1.0
+    }
+   ]
+  }
+ ]
+}

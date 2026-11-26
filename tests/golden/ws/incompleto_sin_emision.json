@@ -1,0 +1,32 @@
+{
+ "corridas": [
+  {
+   "mensajes": [],
+   "modo": "golpe",
+   "sizes": 11
+  },
+  {
+   "mensajes": [],
+   "modo": "byte_a_byte",
+   "sizes": 1
+  },
+  {
+   "mensajes": [],
+   "modo": "aleatorio_a",
+   "sizes": [
+    11
+   ]
+  },
+  {
+   "mensajes": [],
+   "modo": "aleatorio_b",
+   "sizes": [
+    11
+   ]
+  }
+ ],
+ "deflate": false,
+ "entrada_hex": "810a686f6c61206d756e64",
+ "max_body": 262144,
+ "nombre": "incompleto_sin_emision"
+}

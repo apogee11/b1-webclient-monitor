@@ -1,0 +1,22 @@
+{
+ "config": {
+  "services": {},
+  "availability": {}
+ },
+ "cycles": [
+  {
+   "t": 1.0,
+   "listening": [
+    1
+   ]
+  }
+ ],
+ "snapshots": [
+  null,
+  {
+   "t": 1.0,
+   "interval": 5.0,
+   "targets": []
+  }
+ ]
+}

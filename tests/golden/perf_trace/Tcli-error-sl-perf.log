@@ -1,0 +1,10 @@
+2026-11-18 16:21:21.204 [0000000000000000a1b2c3d4e5f60e01] [Gate --> Tcli] --- Tcli:> Start processing request: GET /tcli/co/detail/OCRD/Bo.Get
+2026-11-18 16:21:21.216 [0000000000000000a1b2c3d4e5f60e01] [Tcli --> Svcl] --- Tcli:> Start executing function: Method=OSDAFeign.all(..), Args=[OSDABody], URL=POST /SDA/all
+2026-11-18 16:21:21.252 [0000000000000000a1b2c3d4e5f60e01] [Tcli <-- Svcl] --- Tcli:> Finished executing function OSDAFeign.all(..) in [ 36 ]ms
+2026-11-18 16:21:21.269 [0000000000000000a1b2c3d4e5f60e01] [Gate <-- Tcli] --- Tcli:> Finished processing request in [ 65 ]ms
+2026-11-18 16:21:22.100 [0000000000000000a1b2c3d4e5f60e02] [Gate --> Tcli] --- Tcli:> Start processing request: GET /tcli/co/detail/OQUT/Bo.Get
+2026-11-18 16:21:22.110 [0000000000000000a1b2c3d4e5f60e02] [Tcli --> Svcl] --- Tcli:> Start executing function: Method=OSDAFeign.all(..), Args=[OSDABody], URL=POST /SDA/all
+2026-11-18 16:21:22.150 [0000000000000000a1b2c3d4e5f60e02] [Tcli <-- Svcl] --- Tcli:> Finished executing function OSDAFeign.all(..) in [ 40 ]ms
+2026-11-18 16:21:22.160 [0000000000000000a1b2c3d4e5f60e02] [Tcli --> Svcl] --- Tcli:> Start executing function: Method=OQUTFeign.get(..), Args=[1], URL=GET /QUT/o/{id}
+2026-11-18 16:21:22.200 [0000000000000000a1b2c3d4e5f60e02] [Tcli <-- Svcl] --- Tcli:> Finished executing function OQUTFeign.get(..) in [ 40 ]ms
+2026-11-18 16:21:22.210 [0000000000000000a1b2c3d4e5f60e02] [Gate <-- Tcli] --- Tcli:> Finished processing request in [ 110 ]ms

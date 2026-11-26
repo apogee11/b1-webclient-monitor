@@ -1,0 +1,449 @@
+{
+ "avail": {
+  "interval": 5.0,
+  "t": 1700000200.0,
+  "targets": [
+   {
+    "host": null,
+    "k": "tcli:9902@local",
+    "label": "tcli (local)",
+    "port": 9902,
+    "since": 1700000000.0,
+    "svc": "tcli",
+    "up": true
+   }
+  ]
+ },
+ "batch_max": 500,
+ "body": {
+  "avail": {
+   "interval": 5.0,
+   "t": 1700000200.0,
+   "targets": [
+    {
+     "host": null,
+     "k": "tcli:9902@local",
+     "label": "tcli (local)",
+     "port": 9902,
+     "since": 1700000000.0,
+     "svc": "tcli",
+     "up": true
+    }
+   ]
+  },
+  "events": [
+   {
+    "detector": "det-test",
+    "dur": 12.5,
+    "id": 1,
+    "kind": "http",
+    "local_id": 1,
+    "method": "GET",
+    "port": 9902,
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "te": 1700000001.5,
+    "trace": "00000000000000000000000000000001",
+    "ts": 1700000001.0,
+    "url": "/tcli/co/x/1"
+   },
+   {
+    "detector": "det-test",
+    "dur": 12.5,
+    "id": 2,
+    "kind": "http",
+    "local_id": 2,
+    "method": "GET",
+    "port": 9902,
+    "service": "tcli",
+    "state": "pending",
+    "status": null,
+    "te": 1700000002.5,
+    "trace": "00000000000000000000000000000002",
+    "ts": 1700000002.0,
+    "url": "/tcli/co/x/2"
+   },
+   {
+    "detector": "det-test",
+    "dur": 12.5,
+    "id": 3,
+    "kind": "http",
+    "local_id": 3,
+    "method": "GET",
+    "port": 9902,
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "te": 1700000003.5,
+    "trace": "00000000000000000000000000000003",
+    "ts": 1700000003.0,
+    "url": "/tcli/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+   }
+  ],
+  "res": [
+   {
+    "slnodes": {
+     "50001": {
+      "cpu": 0.1,
+      "n": 1,
+      "up": true,
+      "ws": 5
+     }
+    },
+    "svc": {
+     "tcli": {
+      "conn": 3,
+      "cpu": 0.5,
+      "cpu_core": 2.0,
+      "hnd": 7,
+      "ior": 1,
+      "iow": 2,
+      "n": 1,
+      "pids": [
+       1,
+       2
+      ],
+      "priv": 9,
+      "rps": 0.5,
+      "rx": 10,
+      "thr": 5,
+      "tx": 20,
+      "up": 100,
+      "ws": 10
+     }
+    },
+    "sys": {
+     "cpu": 1.5,
+     "mem_total": 4000,
+     "mem_used": 1001,
+     "ncpu": 4
+    },
+    "t": 1700000101.0
+   },
+   {
+    "slnodes": {
+     "50001": {
+      "cpu": 0.1,
+      "n": 1,
+      "up": true,
+      "ws": 5
+     }
+    },
+    "svc": {
+     "tcli": {
+      "conn": 3,
+      "cpu": 0.5,
+      "cpu_core": 2.0,
+      "hnd": 7,
+      "ior": 1,
+      "iow": 2,
+      "n": 1,
+      "pids": [
+       1,
+       2
+      ],
+      "priv": 9,
+      "rps": 0.5,
+      "rx": 10,
+      "thr": 5,
+      "tx": 20,
+      "up": 100,
+      "ws": 10
+     }
+    },
+    "sys": {
+     "cpu": 3.0,
+     "mem_total": 4000,
+     "mem_used": 1002,
+     "ncpu": 4
+    },
+    "t": 1700000102.0
+   },
+   {
+    "slnodes": {
+     "50001": {
+      "cpu": 0.1,
+      "n": 1,
+      "up": true,
+      "ws": 5
+     }
+    },
+    "svc": {
+     "tcli": {
+      "conn": 3,
+      "cpu": 0.5,
+      "cpu_core": 2.0,
+      "hnd": 7,
+      "ior": 1,
+      "iow": 2,
+      "n": 1,
+      "pids": [
+       1,
+       2
+      ],
+      "priv": 9,
+      "rps": 0.5,
+      "rx": 10,
+      "thr": 5,
+      "tx": 20,
+      "up": 100,
+      "ws": 10
+     }
+    },
+    "sys": {
+     "cpu": 4.5,
+     "mem_total": 4000,
+     "mem_used": 1003,
+     "ncpu": 4
+    },
+    "t": 1700000103.0
+   }
+  ],
+  "services": {
+   "sld": {
+    "ports": [
+     40000
+    ],
+    "probe": false,
+    "proto": "tls"
+   },
+   "tcli": {
+    "desc": "backend",
+    "ports": [
+     9902
+    ],
+    "proto": "http"
+   }
+  }
+ },
+ "detector": "det-test",
+ "events": [
+  {
+   "dur": 12.5,
+   "id": 1,
+   "kind": "http",
+   "method": "GET",
+   "port": 9902,
+   "req_body": {
+    "data": "no debe viajar en resumen",
+    "size": 0
+   },
+   "req_headers": [
+    [
+     "Host",
+     "x"
+    ]
+   ],
+   "res_headers": [
+    [
+     "Content-Type",
+     "application/json"
+    ]
+   ],
+   "service": "tcli",
+   "state": "done",
+   "status": 200,
+   "te": 1700000001.5,
+   "trace": "00000000000000000000000000000001",
+   "ts": 1700000001.0,
+   "url": "/tcli/co/x/1"
+  },
+  {
+   "dur": 12.5,
+   "id": 2,
+   "kind": "http",
+   "method": "GET",
+   "port": 9902,
+   "req_body": {
+    "data": "no debe viajar en resumen",
+    "size": 0
+   },
+   "req_headers": [
+    [
+     "Host",
+     "x"
+    ]
+   ],
+   "res_headers": [
+    [
+     "Content-Type",
+     "application/json"
+    ]
+   ],
+   "service": "tcli",
+   "state": "pending",
+   "status": null,
+   "te": 1700000002.5,
+   "trace": "00000000000000000000000000000002",
+   "ts": 1700000002.0,
+   "url": "/tcli/co/x/2"
+  },
+  {
+   "dur": 12.5,
+   "id": 3,
+   "kind": "http",
+   "method": "GET",
+   "port": 9902,
+   "req_body": {
+    "data": "no debe viajar en resumen",
+    "size": 0
+   },
+   "req_headers": [
+    [
+     "Host",
+     "x"
+    ]
+   ],
+   "res_headers": [
+    [
+     "Content-Type",
+     "application/json"
+    ]
+   ],
+   "service": "tcli",
+   "state": "done",
+   "status": 200,
+   "te": 1700000003.5,
+   "trace": "00000000000000000000000000000003",
+   "ts": 1700000003.0,
+   "url": "/tcli/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+  }
+ ],
+ "last_pushed": 0,
+ "res": [
+  {
+   "slnodes": {
+    "50001": {
+     "cpu": 0.1,
+     "n": 1,
+     "up": true,
+     "ws": 5
+    }
+   },
+   "svc": {
+    "tcli": {
+     "conn": 3,
+     "cpu": 0.5,
+     "cpu_core": 2.0,
+     "hnd": 7,
+     "ior": 1,
+     "iow": 2,
+     "n": 1,
+     "pids": [
+      1,
+      2
+     ],
+     "priv": 9,
+     "rps": 0.5,
+     "rx": 10,
+     "thr": 5,
+     "tx": 20,
+     "up": 100,
+     "ws": 10
+    }
+   },
+   "sys": {
+    "cpu": 1.5,
+    "mem_total": 4000,
+    "mem_used": 1001,
+    "ncpu": 4
+   },
+   "t": 1700000101.0
+  },
+  {
+   "slnodes": {
+    "50001": {
+     "cpu": 0.1,
+     "n": 1,
+     "up": true,
+     "ws": 5
+    }
+   },
+   "svc": {
+    "tcli": {
+     "conn": 3,
+     "cpu": 0.5,
+     "cpu_core": 2.0,
+     "hnd": 7,
+     "ior": 1,
+     "iow": 2,
+     "n": 1,
+     "pids": [
+      1,
+      2
+     ],
+     "priv": 9,
+     "rps": 0.5,
+     "rx": 10,
+     "thr": 5,
+     "tx": 20,
+     "up": 100,
+     "ws": 10
+    }
+   },
+   "sys": {
+    "cpu": 3.0,
+    "mem_total": 4000,
+    "mem_used": 1002,
+    "ncpu": 4
+   },
+   "t": 1700000102.0
+  },
+  {
+   "slnodes": {
+    "50001": {
+     "cpu": 0.1,
+     "n": 1,
+     "up": true,
+     "ws": 5
+    }
+   },
+   "svc": {
+    "tcli": {
+     "conn": 3,
+     "cpu": 0.5,
+     "cpu_core": 2.0,
+     "hnd": 7,
+     "ior": 1,
+     "iow": 2,
+     "n": 1,
+     "pids": [
+      1,
+      2
+     ],
+     "priv": 9,
+     "rps": 0.5,
+     "rx": 10,
+     "thr": 5,
+     "tx": 20,
+     "up": 100,
+     "ws": 10
+    }
+   },
+   "sys": {
+    "cpu": 4.5,
+    "mem_total": 4000,
+    "mem_used": 1003,
+    "ncpu": 4
+   },
+   "t": 1700000103.0
+  }
+ ],
+ "services": {
+  "sld": {
+   "ports": [
+    40000
+   ],
+   "probe": false,
+   "proto": "tls"
+  },
+  "tcli": {
+   "desc": "backend",
+   "ports": [
+    9902
+   ],
+   "proto": "http"
+  }
+ }
+}

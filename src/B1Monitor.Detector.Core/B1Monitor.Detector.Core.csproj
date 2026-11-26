@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.0" />
+    <ProjectReference Include="..\B1Monitor.Contracts\B1Monitor.Contracts.csproj" />
+    <ProjectReference Include="..\B1Monitor.Common\B1Monitor.Common.csproj" />
+  </ItemGroup>
+</Project>

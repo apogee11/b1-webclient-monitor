@@ -1,0 +1,33 @@
+specVersion: "3.0"
+metadata:
+  name: sei.monitor.wc
+type: application
+framework:
+  name: SAPUI5
+  version: "1.141.3"
+  libraries:
+    - name: sap.ui.core
+    - name: sap.m
+    - name: sap.ui.layout
+    - name: sap.uxap
+    - name: sap.ui.table
+    - name: sap.f
+    - name: themelib_sap_horizon
+builder:
+  customTasks:
+    - name: ui5-tooling-modules-task
+      afterTask: replaceVersion
+    - name: ui5-tooling-transpile-task
+      afterTask: replaceVersion
+server:
+  customMiddleware:
+    - name: ui5-tooling-modules-middleware
+      afterMiddleware: compression
+    - name: ui5-tooling-transpile-middleware
+      afterMiddleware: compression
+    - name: ui5-middleware-livereload
+      afterMiddleware: compression
+      configuration:
+        port: 35739
+# CORS / LAN: --accept-remote-connections + backend --host 0.0.0.0.
+# Origin permitidos en LAN: :8908 y :80 (portproxy). Ver la guarda de Origin del backend.

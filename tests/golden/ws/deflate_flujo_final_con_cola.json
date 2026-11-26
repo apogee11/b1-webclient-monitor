@@ -1,0 +1,67 @@
+{
+ "corridas": [
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "text",
+     "payload_hex": "6365727261646f",
+     "size": 7,
+     "ts": 0.25
+    }
+   ],
+   "modo": "golpe",
+   "sizes": 11
+  },
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "text",
+     "payload_hex": "6365727261646f",
+     "size": 7,
+     "ts": 10.25
+    }
+   ],
+   "modo": "byte_a_byte",
+   "sizes": 1
+  },
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "text",
+     "payload_hex": "6365727261646f",
+     "size": 7,
+     "ts": 1.25
+    }
+   ],
+   "modo": "aleatorio_a",
+   "sizes": [
+    2,
+    9
+   ]
+  },
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "text",
+     "payload_hex": "6365727261646f",
+     "size": 7,
+     "ts": 2.25
+    }
+   ],
+   "modo": "aleatorio_b",
+   "sizes": [
+    2,
+    7,
+    2
+   ]
+  }
+ ],
+ "deflate": true,
+ "entrada_hex": "c1094b4e2d2a4a4cc90700",
+ "max_body": 262144,
+ "nombre": "deflate_flujo_final_con_cola"
+}

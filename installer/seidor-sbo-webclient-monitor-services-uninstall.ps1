@@ -1,0 +1,116 @@
+﻿#Requires -RunAsAdministrator
+<#
+.SYNOPSIS
+    Uninstalls the detector (Services) of Seidor B1 Web Client Monitor.
+.DESCRIPTION
+    Removes the scheduled task and asks whether to delete the data as well (settings, token and durable queue). If the data is kept, a later
+    install reuses it (that is how you update, without spending another enrollment code). It never touches anything in SAP.
+    Uses respuestas-instalacion.ini from its own folder (left by the installer) or the file given in -Respuestas.
+.PARAMETER Respuestas
+    .ini file of the install. Defaults to respuestas-instalacion.ini next to this script.
+.PARAMETER Silencioso
+    No window. Exit codes: 0 success, 1 nothing done (invalid answers), 2 failure.
+.PARAMETER BorrarDatos
+    With -Silencioso, also deletes data and logs (--purge). Without it they are kept.
+.PARAMETER Captura
+    Builds the window, saves a PNG screenshot at that path and exits (window tests; uninstalls nothing).
+#>
+[CmdletBinding()]
+param(
+    [string]$Respuestas,
+    [switch]$Silencioso,
+    [switch]$BorrarDatos,
+    [string]$Captura
+)
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'comun.ps1')
+
+$script:Producto = 'Seidor B1 Web Client Monitor: Detector'
+$script:ExeNombre = 'app\B1Monitor.Detector.dll'      # ensamblado gestionado; se ejecuta con runtime\dotnet.exe
+$script:ScriptsPropios = @('seidor-sbo-webclient-monitor-services.ps1', 'seidor-sbo-webclient-monitor-services-uninstall.ps1')
+$script:IniInstalado = 'respuestas-instalacion.ini'
+
+# Desinstala con el exe y limpia la carpeta de instalacion (solo lo que puso el instalador). Devuelve el codigo de salida.
+function Invoke-DesinstalacionDetector {
+    param([string]$Ini, [bool]$Purgar, [scriptblock]$Pinta)
+    $r = Read-IniMonitor -Ruta $Ini
+    $rutaInst = Get-IniValor $r 'general' 'ruta_instalacion'
+    $exe = Join-Path $rutaInst $script:ExeNombre
+    if (-not (Test-Path -LiteralPath $exe)) { $exe = Join-Path $PSScriptRoot $script:ExeNombre }
+    if (-not (Test-Path -LiteralPath $exe)) {
+        & $Pinta ([pscustomobject]@{ paso = 'uninstall'; estado = 'error'; mensaje = "$script:ExeNombre not found in $rutaInst or next to the script." })
+        return 1
+    }
+    # Con un .dll no hay copia temporal (solo se lee); el runtime privado se borra con el resto despues, cuando el proceso ya ha terminado.
+    $temp = New-DirectorioTemporalMonitor
+    try {
+        $exeTemp = Copy-ExeATemporal -Exe $exe -Temporal $temp
+        $argumentos = @('uninstall', '--respuestas', $Ini, '--json')
+        if ($Purgar) { $argumentos += '--purge' }
+        $res = Invoke-ExeMonitor -Exe $exeTemp -Argumentos $argumentos -AlEvento $Pinta
+        if ($res.Codigo -ne 0 -and $res.Codigo -ne 3) { return $res.Codigo }
+        if ($rutaInst -and (Test-Path -LiteralPath (Join-Path $rutaInst $script:ExeNombre))) {
+            Set-Location -Path ([System.IO.Path]::GetTempPath())
+            & $Pinta ([pscustomobject]@{ paso = 'archivos'; estado = 'inicio'; mensaje = "Removing files from $rutaInst." })
+            foreach ($e in @('app', 'runtime', 'branding', 'comun.ps1', $script:IniInstalado) + $script:ScriptsPropios) {
+                Remove-Item -LiteralPath (Join-Path $rutaInst $e) -Recurse -Force -ErrorAction SilentlyContinue
+            }
+            Remove-Item -LiteralPath $rutaInst -Force -ErrorAction SilentlyContinue
+            Remove-PadresVaciosSeidor $rutaInst
+            & $Pinta ([pscustomobject]@{ paso = 'archivos'; estado = 'ok'; mensaje = 'Files removed. Other files in the folder were left alone.' })
+        }
+        if ($Purgar) { Remove-PadresVaciosSeidor (Get-IniValor $r 'general' 'ruta_datos') }
+        return 0
+    }
+    finally { Remove-DirectorioTemporalMonitor $temp }
+}
+
+function Find-IniInstalacion {
+    if ($Respuestas) { return $Respuestas }
+    $junto = Join-Path $PSScriptRoot $script:IniInstalado
+    if (Test-Path -LiteralPath $junto) { return $junto }
+    return $null
+}
+
+function Show-VentanaDesinstalador {
+    param([string]$Ini)
+    $v = New-VentanaMonitor -Titulo "Uninstall - $script:Producto" -Producto $script:Producto -CarpetaMarca (Join-Path $PSScriptRoot 'branding') -TextoBoton 'Uninstall' -Alto 520
+    $r = Read-IniMonitor -Ruta $Ini
+    $texto = New-Object System.Windows.Forms.Label
+    $texto.Dock = 'Top'; $texto.AutoSize = $true; $texto.MaximumSize = New-Object System.Drawing.Size 880, 0
+    $texto.Text = "This removes the service $(Get-IniValor $r 'general' 'nombre_servicio').`r`n`r`n" +
+        "Data folder (settings, token, event queue, logs): $(Get-IniValor $r 'general' 'ruta_datos')"
+    $borrar = New-Object System.Windows.Forms.CheckBox
+    $borrar.Text = 'Also delete the data folder (settings, token, event queue, logs). This cannot be undone.'
+    $borrar.AutoSize = $true; $borrar.Dock = 'Top'; $borrar.Padding = New-Object System.Windows.Forms.Padding 0, 12, 0, 0
+    $v.Contenido.Controls.Add($borrar)
+    $v.Contenido.Controls.Add($texto)
+    $v.BotonPrincipal.Enabled = $true
+    $script:v = $v; $script:borrar = $borrar; $script:IniVentana = $Ini
+    $v.BotonPrincipal.Add_Click({
+        $script:v.BotonPrincipal.Enabled = $false
+        $script:borrar.Enabled = $false
+        $codigo = Invoke-DesinstalacionDetector -Ini $script:IniVentana -Purgar $script:borrar.Checked -Pinta { param($e) Add-EventoRegistro $script:v $e }
+        $script:v.Aviso.Text = if ($codigo -eq 0) { 'Uninstalled.' } else { 'Uninstall did not finish. See the log.' }
+    })
+    $script:VentanaActiva = $true
+    try {
+        if ($Captura) { Save-CapturaVentana $v $Captura; return 0 }
+        [void]$v.Form.ShowDialog()
+        return 0
+    }
+    finally {
+        $script:VentanaActiva = $false
+        $v.Form.Dispose()
+    }
+}
+
+$ini = Find-IniInstalacion
+if (-not $ini -or -not (Test-Path -LiteralPath $ini)) {
+    Write-Error "$script:IniInstalado not found next to the script. Run the uninstaller from the install folder, or pass -Respuestas <ini>."
+    exit 1
+}
+if ($Silencioso) {
+    exit (Invoke-DesinstalacionDetector -Ini $ini -Purgar $BorrarDatos.IsPresent -Pinta { param($e) Write-EventoPaso $e })
+}
+exit (Show-VentanaDesinstalador -Ini $ini)

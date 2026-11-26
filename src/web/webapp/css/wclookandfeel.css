@@ -1,0 +1,146 @@
+.cotizadorExtensionVersion {
+	font-size: 0.75rem;
+	color: var(--sapContent_LabelColor);
+	opacity: 0.85;
+	cursor: default;
+	line-height: 1;
+	margin: 0;
+	padding: 0;
+	position: relative;
+	top: -3px;
+}
+
+.hideSubsectionHeader .sapUxAPObjectPageSubSectionHeader {
+	display: none !important;
+}
+
+/* Altura mínima de la primera SmartTable (Contenido) sin romper el scroll interno */
+.smartTableMinHeight {
+	min-height: 600px !important;
+}
+
+
+/*
+ * =============================================================================
+ * FORMULARIOS COTIZADOR — layout visual (PantallaCotizador.view.xml)
+ * =============================================================================
+ *
+ * Prerrequisitos en XML (no sustituibles solo con CSS):
+ *   - <form:Form editable="true" class="cotizadorForm">
+ *     editable="true"  → SAPUI5 alinea label/campo en eje Y y aplica márgenes de input.
+ *     class="cotizadorForm" → ámbito de todas las reglas de este bloque.
+ *   - <form:ResponsiveGridLayout columnsL="2" emptySpanL="2" labelSpanL="4" />
+ *     columnsL="2"     → dos FormContainer lado a lado en desktop (p. ej. "Identificación"
+ *                        | "Intereses y Producto").
+ *     labelSpanL="4"   → ancho de la columna de labels (4/12 del grid interno).
+ *     emptySpanL="2"   → hueco horizontal label→input dentro de cada fila (2/12).
+ *                        Los inputs ocupan el resto (6/12). Graduar aquí si hace falta
+ *                        acercar/alejar inputs de su label SIN tocar el hueco central.
+ *
+ * Estructura DOM relevante (simplificada):
+ *   .cotizadorForm
+ *     .sapUiFormResGridMain          ← grid de los 2 FormContainer (columnas grandes)
+ *       .sapUiRespGridSpanXL6        ← 1.er bloque (p. ej. "Identificación y Plazos")
+ *       .sapUiRespGridSpanXL6        ← 2.º bloque (p. ej. "Intereses y Producto")
+ *         .sapUiFormResGridCont      ← grid interno de cada bloque (filas label+campo)
+ *           .sapUiFormElementLbl     ← celda label
+ *           div                      ← celda campo(s)
+ *
+ * Qué NO hace este CSS:
+ *   - Hueco label↔input en % del ancho → ResponsiveGridLayout (emptySpanL, labelSpanL).
+ *   - Ancho de inputs en una fila → mismo layout + width en controles hijos.
+ *   - Formularios fuera de .cotizadorForm (p. ej. popover en SboInputWithSuggestion.ts).
+ *
+ * -----------------------------------------------------------------------------
+ * 1) ALINEACIÓN VERTICAL label ↔ input (eje Y)
+ * -----------------------------------------------------------------------------
+ * Problema SAPUI5: sin editable="true" la label queda más alta que el campo.
+ * Ajuste fino: margin-top en .sapMLabel (bloque siguiente).
+ *
+ * Graduar: subir/bajar margin-top (p. ej. 6px–10px) hasta centrar label con el control.
+ */
+.cotizadorForm .sapUiFormResGridCont .sapUiFormElementLbl {
+	display: flex !important;
+	align-items: center !important;
+	justify-content: flex-start !important;
+	text-align: left !important;
+	padding-left: 0 !important;
+}
+
+/* Graduar eje Y: margin-top de la label respecto al input (valor actual: 8px). */
+.cotizadorForm .sapUiFormResGridCont .sapUiFormElementLbl > .sapMLabel {
+	margin-top: 8px !important;
+	display: block !important;
+	text-align: left !important;
+	width: 100% !important;
+	max-width: 100% !important;
+}
+
+/*
+ * -----------------------------------------------------------------------------
+ * 2) ALINEACIÓN HORIZONTAL label a la izquierda (eje X dentro de su columna)
+ * -----------------------------------------------------------------------------
+ * Problema SAPUI5: .sapMLabelInner usa inline-flex + justify-content:flex-end y empuja
+ * el texto al borde derecho de la columna label, aunque text-align sea left.
+ * Solución: display:block en .sapMLabelInner (anula el flex-end de SAP).
+ *
+ * Graduar distancia label↔input horizontal: NO aquí; usar emptySpanL/labelSpanL en XML.
+ */
+.cotizadorForm .sapUiFormResGridCont .sapUiFormElementLbl .sapMLabelInner {
+	display: block !important;
+	text-align: left !important;
+	width: 100% !important;
+}
+
+.cotizadorForm .sapUiFormResGridCont .sapUiFormElementLbl .sapMLabelTextWrapper {
+	text-align: left !important;
+}
+
+/*
+ * -----------------------------------------------------------------------------
+ * 3) SEPARACIÓN VERTICAL entre filas (distancia entre un input y el de abajo)
+ * -----------------------------------------------------------------------------
+ * Aplica padding a cada celda del grid interno (label y campo de cada fila).
+ * El hueco entre dos filas ≈ padding-bottom de la fila superior
+ *                        + padding-top de la fila inferior.
+ *
+ * Graduar:
+ *   - Más aire entre filas → subir padding-top y/o padding-bottom (p. ej. 0.35rem–0.5rem).
+ *   - Más compacto         → bajar ambos (p. ej. 0.1rem–0.25rem).
+ * Valores actuales: top 0.15rem, bottom 0.35rem (asimétrico a propósito).
+ */
+.cotizadorForm .sapUiFormResGridCont > div {
+	padding-top: 0.15rem;
+	padding-bottom: 0.35rem;
+	box-sizing: border-box;
+}
+
+/*
+ * -----------------------------------------------------------------------------
+ * 4) HUECO CENTRAL entre las dos columnas grandes del formulario
+ * -----------------------------------------------------------------------------
+ * Solo en desktop con 2 FormContainer en la misma fila (columnsL="2").
+ * Selector .sapUiRespGridMedia-Std-LargeDesktop → no afecta tablet/móvil (1 columna).
+ * padding-right en el 1.er bloque + padding-left en el 2.º = separación visual central.
+ * Efecto colateral: los inputs de cada mitad son más estrechos (el padding resta ancho).
+ *
+ * Graduar hueco central:
+ *   - Cambiar el mismo valor en padding-right (1.er hijo) y padding-left (2.º hijo).
+ *   - Valor actual: 4.5rem por lado (~9rem total entre columnas).
+ *   - Más hueco / inputs más cortos → subir (p. ej. 8rem–10rem).
+ *   - Menos hueco / inputs más anchos → bajar (p. ej. 3rem–5rem).
+ *   - Quitar efecto: comentar o poner 0 en ambos lados.
+ */
+.cotizadorForm .sapUiFormResGridMain.sapUiRespGridMedia-Std-LargeDesktop > .sapUiRespGridSpanXL6:first-child,
+.cotizadorForm .sapUiFormResGridMain.sapUiRespGridMedia-Std-LargeDesktop > .sapUiRespGridSpanL6:first-child {
+	padding-right: 4.5rem;
+	box-sizing: border-box;
+}
+
+.cotizadorForm .sapUiFormResGridMain.sapUiRespGridMedia-Std-LargeDesktop > .sapUiRespGridSpanXL6:nth-child(2),
+.cotizadorForm .sapUiFormResGridMain.sapUiRespGridMedia-Std-LargeDesktop > .sapUiRespGridSpanL6:nth-child(2) {
+	padding-left: 4.5rem;
+	box-sizing: border-box;
+}
+
+/* Fin bloque formularios cotizador */

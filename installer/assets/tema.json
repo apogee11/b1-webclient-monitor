@@ -1,0 +1,23 @@
+{
+    "colores":  {
+                    "fondo":  "#FFFFFF",
+                    "texto":  "#1F2933",
+                    "acento":  "#0A3D62",
+                    "acentoTexto":  "#FFFFFF",
+                    "borde":  "#C5CCD3",
+                    "error":  "#C00000",
+                    "aviso":  "#B36B00",
+                    "correcto":  "#007A00"
+                },
+    "fuentes":  {
+                    "normal":  "Segoe UI",
+                    "titulo":  "Segoe UI",
+                    "mono":  "Consolas",
+                    "tamano":  9
+                },
+    "imagenes":  {
+                     "logo":  "logo.png",
+                     "logoClaro":  "logo-light.png",
+                     "banner":  "banner.png"
+                 }
+}

@@ -1,0 +1,2 @@
+"use strict";sap.ui.define(["sap/ui/core/mvc/Controller"],function(t){"use strict";const n=t.extend("sei.monitor.wc.controller.App",{onInit:function t(){const n=this.getOwnerComponent();const e=n?.getContentDensityClass?.();if(e){this.getView().addStyleClass(e)}}});return n});
+//# sourceMappingURL=App.controller.js.map

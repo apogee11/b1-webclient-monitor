@@ -1,0 +1,327 @@
+{
+ "events": [
+  {
+   "_t_req_end": 1700000000.002,
+   "dst": "127.0.0.1:9905",
+   "dur": 10.5,
+   "flow": 1,
+   "host": "127.0.0.1:9905",
+   "id": 1,
+   "kind": "http",
+   "method": "GET",
+   "port": 9905,
+   "proto": "HTTP/1.1",
+   "req_body": {
+    "ctype": "",
+    "data": "",
+    "enc_kind": "text",
+    "encoding": null,
+    "shown": 0,
+    "size": 0,
+    "truncated": false
+   },
+   "req_headers": [
+    [
+     "Host",
+     "127.0.0.1:9905"
+    ],
+    [
+     "Upgrade",
+     "websocket"
+    ],
+    [
+     "Connection",
+     "Upgrade"
+    ],
+    [
+     "Sec-WebSocket-Key",
+     "dGhlIHNhbXBsZSBub25jZQ=="
+    ],
+    [
+     "Sec-WebSocket-Version",
+     "13"
+    ]
+   ],
+   "req_size": 0,
+   "reqn": 1,
+   "res_body": {
+    "ctype": "",
+    "data": "",
+    "enc_kind": "text",
+    "encoding": null,
+    "shown": 0,
+    "size": 0,
+    "truncated": false
+   },
+   "res_headers": [
+    [
+     "Upgrade",
+     "websocket"
+    ],
+    [
+     "Connection",
+     "Upgrade"
+    ]
+   ],
+   "res_size": 0,
+   "service": "noti",
+   "src": "127.0.0.1:51020",
+   "src_proc": "gate",
+   "src_remote": false,
+   "state": "done",
+   "status": 101,
+   "status_text": "Switching Protocols",
+   "te": 1700000000.0125,
+   "trace": null,
+   "ts": 1700000000.002,
+   "ttfb": 10.5,
+   "url": "/noti/ws"
+  },
+  {
+   "dir": "s2c",
+   "dst": "127.0.0.1:9905",
+   "flow": 1,
+   "id": 2,
+   "kind": "ws",
+   "method": "WS <-",
+   "msg_body": {
+    "ctype": "",
+    "data": "{\"hola\":\"mundo\"}",
+    "enc_kind": "text",
+    "encoding": null,
+    "shown": 16,
+    "size": 16,
+    "truncated": false
+   },
+   "note": null,
+   "parent": 1,
+   "port": 9905,
+   "proto": "WebSocket",
+   "req_size": null,
+   "res_size": 16,
+   "service": "noti",
+   "src": "127.0.0.1:51020",
+   "src_proc": "gate",
+   "src_remote": false,
+   "state": "msg",
+   "status": "text",
+   "te": 1700000000.0125,
+   "trace": null,
+   "ts": 1700000000.0125,
+   "url": "/noti/ws"
+  },
+  {
+   "dir": "c2s",
+   "dst": "127.0.0.1:9905",
+   "flow": 1,
+   "id": 3,
+   "kind": "ws",
+   "method": "WS ->",
+   "msg_body": {
+    "ctype": "",
+    "data": "subscribe:orders",
+    "enc_kind": "text",
+    "encoding": null,
+    "shown": 16,
+    "size": 16,
+    "truncated": false
+   },
+   "note": null,
+   "parent": 1,
+   "port": 9905,
+   "proto": "WebSocket",
+   "req_size": 16,
+   "res_size": null,
+   "service": "noti",
+   "src": "127.0.0.1:51020",
+   "src_proc": "gate",
+   "src_remote": false,
+   "state": "msg",
+   "status": "text",
+   "te": 1700000000.023,
+   "trace": null,
+   "ts": 1700000000.023,
+   "url": "/noti/ws"
+  },
+  {
+   "dir": "s2c",
+   "dst": "127.0.0.1:9905",
+   "flow": 1,
+   "id": 4,
+   "kind": "ws",
+   "method": "WS <-",
+   "msg_body": {
+    "ctype": "",
+    "data": "ping",
+    "enc_kind": "text",
+    "encoding": null,
+    "shown": 4,
+    "size": 4,
+    "truncated": false
+   },
+   "note": null,
+   "parent": 1,
+   "port": 9905,
+   "proto": "WebSocket",
+   "req_size": null,
+   "res_size": 4,
+   "service": "noti",
+   "src": "127.0.0.1:51020",
+   "src_proc": "gate",
+   "src_remote": false,
+   "state": "msg",
+   "status": "ping",
+   "te": 1700000000.0335,
+   "trace": null,
+   "ts": 1700000000.0335,
+   "url": "/noti/ws"
+  },
+  {
+   "dir": "s2c",
+   "dst": "127.0.0.1:9905",
+   "flow": 1,
+   "id": 5,
+   "kind": "ws",
+   "method": "WS <-",
+   "msg_body": {
+    "ctype": "",
+    "data": "fragmento-uno-fragmento-dos",
+    "enc_kind": "text",
+    "encoding": null,
+    "shown": 27,
+    "size": 27,
+    "truncated": false
+   },
+   "note": null,
+   "parent": 1,
+   "port": 9905,
+   "proto": "WebSocket",
+   "req_size": null,
+   "res_size": 27,
+   "service": "noti",
+   "src": "127.0.0.1:51020",
+   "src_proc": "gate",
+   "src_remote": false,
+   "state": "msg",
+   "status": "text",
+   "te": 1700000000.0335,
+   "trace": null,
+   "ts": 1700000000.0335,
+   "url": "/noti/ws"
+  },
+  {
+   "dir": "s2c",
+   "dst": "127.0.0.1:9905",
+   "flow": 1,
+   "id": 6,
+   "kind": "ws",
+   "method": "WS <-",
+   "msg_body": {
+    "ctype": "",
+    "data": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJw==",
+    "enc_kind": "b64",
+    "encoding": null,
+    "shown": 40,
+    "size": 40,
+    "truncated": false
+   },
+   "note": null,
+   "parent": 1,
+   "port": 9905,
+   "proto": "WebSocket",
+   "req_size": null,
+   "res_size": 40,
+   "service": "noti",
+   "src": "127.0.0.1:51020",
+   "src_proc": "gate",
+   "src_remote": false,
+   "state": "msg",
+   "status": "binary",
+   "te": 1700000000.045,
+   "trace": null,
+   "ts": 1700000000.045,
+   "url": "/noti/ws"
+  },
+  {
+   "dir": "c2s",
+   "dst": "127.0.0.1:9905",
+   "flow": 1,
+   "id": 7,
+   "kind": "ws",
+   "method": "WS ->",
+   "msg_body": {
+    "ctype": "",
+    "data": "A+hieWU=",
+    "enc_kind": "b64",
+    "encoding": null,
+    "shown": 5,
+    "size": 5,
+    "truncated": false
+   },
+   "note": null,
+   "parent": 1,
+   "port": 9905,
+   "proto": "WebSocket",
+   "req_size": 5,
+   "res_size": null,
+   "service": "noti",
+   "src": "127.0.0.1:51020",
+   "src_proc": "gate",
+   "src_remote": false,
+   "state": "msg",
+   "status": "close",
+   "te": 1700000000.0555,
+   "trace": null,
+   "ts": 1700000000.0555,
+   "url": "/noti/ws"
+  }
+ ],
+ "flows_open": 0,
+ "publications": [
+  [
+   1,
+   "pending"
+  ],
+  [
+   1,
+   "done"
+  ],
+  [
+   2,
+   "msg"
+  ],
+  [
+   3,
+   "msg"
+  ],
+  [
+   4,
+   "msg"
+  ],
+  [
+   5,
+   "msg"
+  ],
+  [
+   6,
+   "msg"
+  ],
+  [
+   7,
+   "msg"
+  ]
+ ],
+ "stats": {
+  "errors": 0,
+  "gaps": 0,
+  "matched": 14,
+  "packets": 14
+ },
+ "svc_stats": {
+  "noti": [
+   193,
+   174,
+   1
+  ]
+ }
+}

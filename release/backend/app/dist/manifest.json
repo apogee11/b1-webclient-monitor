@@ -1,0 +1,107 @@
+{
+	"_version": "1.12.0",
+	"sap.app": {
+		"id": "sei.monitor.wc",
+		"type": "application",
+		"i18n": "i18n/i18n.properties",
+		"title": "B1 Web Client Monitor - ENV",
+		"description": "Real-time traffic monitor for the SAP Business One Web Client",
+		"applicationVersion": {
+			"version": "1.0.0"
+		}
+	},
+	"sap.ui": {
+		"technology": "UI5",
+		"icons": {},
+		"deviceTypes": {
+			"desktop": true,
+			"tablet": true,
+			"phone": true
+		}
+	},
+	"sap.ui5": {
+		"rootView": {
+			"viewName": "sei.monitor.wc.view.App",
+			"type": "XML",
+			"async": true,
+			"id": "app"
+		},
+		"resources": {
+			"css": [
+				{
+					"uri": "css/wclookandfeel.css"
+				},
+				{
+					"uri": "css/monitor.css"
+				},
+				{
+					"uri": "css/overview.css"
+				},
+				{
+					"uri": "css/traffic.css"
+				},
+				{
+					"uri": "css/vendor/uPlot.min.css"
+				},
+				{
+					"uri": "css/activity.css"
+				},
+				{
+					"uri": "css/ajustes.css"
+				}
+			]
+		},
+		"dependencies": {
+			"minUI5Version": "1.141.3",
+			"libs": {
+				"sap.ui.core": {},
+				"sap.m": {},
+				"sap.ui.layout": {},
+				"sap.uxap": {},
+				"sap.ui.table": {},
+				"sap.f": {}
+			}
+		},
+		"handleValidation": true,
+		"contentDensities": {
+			"compact": true,
+			"cozy": true
+		},
+		"models": {
+			"i18n": {
+				"type": "sap.ui.model.resource.ResourceModel",
+				"settings": {
+					"bundleName": "sei.monitor.wc.i18n.i18n",
+					"supportedLocales": [
+						"en"
+					],
+					"fallbackLocale": "en"
+				}
+			}
+		},
+		"routing": {
+			"config": {
+				"routerClass": "sap.m.routing.Router",
+				"viewType": "XML",
+				"viewPath": "sei.monitor.wc.view",
+				"controlId": "app",
+				"controlAggregation": "pages",
+				"async": true
+			},
+			"routes": [
+				{
+					"pattern": ":?query:",
+					"name": "PantallaMonitor",
+					"target": "PantallaMonitor"
+				}
+			],
+			"targets": {
+				"PantallaMonitor": {
+					"viewId": "PantallaMonitor",
+					"viewName": "PantallaMonitor"
+				}
+			}
+		},
+		"flexBundle": false
+	}
+}

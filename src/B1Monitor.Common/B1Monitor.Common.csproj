@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- SQLite del propio Windows (winsqlite3.dll, firmada por Microsoft): evita llevar un e_sqlite3.dll nativo sin firmar. -->
+    <PackageReference Include="SQLitePCLRaw.core" Version="2.1.11" />
+    <PackageReference Include="SQLitePCLRaw.provider.winsqlite3" Version="2.1.11" />
+    <ProjectReference Include="..\B1Monitor.Contracts\B1Monitor.Contracts.csproj" />
+  </ItemGroup>
+</Project>

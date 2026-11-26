@@ -1,0 +1,67 @@
+{
+ "corridas": [
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "binary",
+     "payload_hex": "6e7565766f",
+     "size": 5,
+     "ts": 0.25
+    }
+   ],
+   "modo": "golpe",
+   "sizes": 19
+  },
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "binary",
+     "payload_hex": "6e7565766f",
+     "size": 5,
+     "ts": 18.25
+    }
+   ],
+   "modo": "byte_a_byte",
+   "sizes": 1
+  },
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "binary",
+     "payload_hex": "6e7565766f",
+     "size": 5,
+     "ts": 2.25
+    }
+   ],
+   "modo": "aleatorio_a",
+   "sizes": [
+    13,
+    2,
+    4
+   ]
+  },
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "binary",
+     "payload_hex": "6e7565766f",
+     "size": 5,
+     "ts": 1.25
+    }
+   ],
+   "modo": "aleatorio_b",
+   "sizes": [
+    2,
+    17
+   ]
+  }
+ ],
+ "deflate": false,
+ "entrada_hex": "010a6162616e646f6e61646f82056e7565766f",
+ "max_body": 262144,
+ "nombre": "nuevo_mensaje_reinicia_fragmentos"
+}

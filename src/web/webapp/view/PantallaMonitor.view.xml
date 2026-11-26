@@ -1,0 +1,566 @@
+<!-- controllerName → webapp/controller/PantallaMonitor.controller.js -->
+<mvc:View controllerName="sei.monitor.wc.controller.PantallaMonitor" displayBlock="true"
+	xmlns="sap.m"
+	xmlns:m="sap.m"
+	xmlns:mvc="sap.ui.core.mvc"
+	xmlns:core="sap.ui.core"
+	xmlns:layout="sap.ui.layout"
+	xmlns:form="sap.ui.layout.form"
+	xmlns:uxap="sap.uxap">
+	<Page id="monitorPage" showHeader="false" enableScrolling="false">
+		<content>
+			<VBox class="monitorShell" width="100%" height="100%" renderType="Bare">
+			<MessageStrip id="monitorMessageStrip" visible="{monitor>/messageVisible}"
+				text="{monitor>/messageText}" type="{monitor>/messageType}"
+				showIcon="true" showCloseButton="true" class="sapUiMediumMargin"
+				close=".onCloseMessageStrip" />
+
+			<uxap:ObjectPageLayout id="monitorObjectPage" class="monitorObjectPage"
+				showAnchorBar="true" showHeaderContent="true" subSectionLayout="TitleOnTop" height="100%">
+
+				<uxap:headerTitle>
+					<uxap:ObjectPageDynamicHeaderTitle>
+						<uxap:heading>
+							<HBox alignItems="Center" renderType="Bare" wrap="NoWrap" class="monitorTitleRow">
+								<Title id="monitorTitle" text="{= ${monitor>/centralServerName} || 'B1 Web Client Monitor - ENV' }" level="H1" />
+							</HBox>
+						</uxap:heading>
+					</uxap:ObjectPageDynamicHeaderTitle>
+				</uxap:headerTitle>
+
+				<uxap:headerContent>
+					<layout:HorizontalLayout allowWrapping="true" class="monitorKpiRow">
+						<layout:VerticalLayout class="monitorKpi">
+							<Label text="Memory / service" />
+							<ObjectNumber id="hdrMemAvg" number="{monitor>/kpi/memAvgNumber}" unit="{monitor>/kpi/memAvgUnit}"
+								state="{monitor>/kpi/memAvgState}"
+								class="monitorKpiValue" />
+							<Text text="{monitor>/kpi/memAvgSub}" class="monitorKpiSub" />
+						</layout:VerticalLayout>
+						<layout:VerticalLayout class="monitorKpi">
+							<Label text="CPU / service" />
+							<ObjectNumber id="hdrCpuAvg" number="{monitor>/kpi/cpuAvgNumber}" unit="{monitor>/kpi/cpuAvgUnit}"
+								state="{monitor>/kpi/cpuAvgState}"
+								class="monitorKpiValue" />
+							<Text text="{monitor>/kpi/cpuAvgSub}" class="monitorKpiSub" />
+						</layout:VerticalLayout>
+						<layout:VerticalLayout class="monitorKpi">
+							<Label text="Active users" />
+							<ObjectNumber id="hdrUsers" number="{monitor>/kpi/usersNumber}" unit="{monitor>/kpi/usersUnit}"
+								class="monitorKpiValue" />
+							<Text text="{monitor>/kpi/usersSub}" class="monitorKpiSub" />
+						</layout:VerticalLayout>
+					</layout:HorizontalLayout>
+				</uxap:headerContent>
+
+				<uxap:sections>
+
+					<!-- Section 2: Filters (services, type/status, Activity legend) -->
+					<uxap:ObjectPageSection id="filtrosSection" titleUppercase="false" title="Filters" class="hideSubsectionHeader">
+						<uxap:subSections>
+							<uxap:ObjectPageSubSection title="Filters">
+								<VBox width="100%" class="monitorSectionBody monitorTraffic">
+<Title text="Filters" level="H5" />
+									<VBox class="monitorTrafficBlock sapUiSizeCompact" width="100%">
+										<OverflowToolbar class="monitorTrafficBlockBar" style="Clear">
+											<Title text="By service" level="H5" />
+											<ToolbarSpacer />
+											<Button text="All" type="Transparent" press=".onSvcAll" />
+											<Button text="None" type="Transparent" press=".onSvcNone" />
+										</OverflowToolbar>
+										<HBox id="svcFiltersBox" alignItems="Center" wrap="Wrap" renderType="Bare"
+											class="monitorSvcFilters" items="{monitor>/svcFilters}">
+											<items>
+												<!-- OneWay: the source of truth is /svcOff; TwoWay on `on` fought
+												     with the periodic refresh and left the checks stuck off. -->
+												<CheckBox text="{monitor>text}"
+													selected="{path: 'monitor>on', mode: 'OneWay'}"
+													tooltip="{monitor>tip}" select=".onSvcFilterSelect" />
+											</items>
+										</HBox>
+									</VBox>
+
+									<VBox class="monitorTrafficBlock sapUiSizeCompact" width="100%">
+										<OverflowToolbar class="monitorTrafficBlockBar" style="Clear">
+											<Title text="By type and status" level="H5" />
+											<ToolbarSpacer />
+											<Button text="Reset" icon="sap-icon://reset" type="Transparent"
+												press=".onResetFilters" />
+										</OverflowToolbar>
+										<HBox alignItems="Center" wrap="Wrap" renderType="Bare"
+											class="monitorFilterRow">
+											<Label text="Type" class="monitorFilterLabel" />
+											<CheckBox text="{= 'HTTP · ' + ${monitor>/cnt/http} }"
+												selected="{monitor>/kind/http}" select=".onFilterChange" />
+											<CheckBox text="{= 'WebSocket · ' + ${monitor>/cnt/ws} }"
+												selected="{monitor>/kind/ws}" select=".onFilterChange" />
+											<CheckBox text="{= 'TCP/TLS · ' + ${monitor>/cnt/flow} }"
+												tooltip="TCP/TLS connections (only with the sniffer on). Unchecked by default."
+												selected="{monitor>/kind/flow}" select=".onFilterChange" />
+										</HBox>
+										<HBox alignItems="Center" wrap="Wrap" renderType="Bare"
+											class="monitorFilterRow">
+											<Label text="Status" class="monitorFilterLabel" />
+											<CheckBox text="2xx" selected="{monitor>/status/s2}"
+												select=".onFilterChange" />
+											<CheckBox text="3xx" selected="{monitor>/status/s3}"
+												select=".onFilterChange" />
+											<CheckBox
+												text="{= '4xx' + (${monitor>/cnt/s4} ? ' · ' + ${monitor>/cnt/s4} : '') }"
+												selected="{monitor>/status/s4}" select=".onFilterChange" />
+											<CheckBox
+												text="{= '5xx' + (${monitor>/cnt/s5} ? ' · ' + ${monitor>/cnt/s5} : '') }"
+												selected="{monitor>/status/s5}" select=".onFilterChange" />
+											<CheckBox
+												text="{= 'No response' + (${monitor>/cnt/s0} ? ' · ' + ${monitor>/cnt/s0} : '') }"
+												tooltip="HTTP with no status code (pending, aborted or unanswered)."
+												selected="{monitor>/status/s0}" select=".onFilterChange" />
+										</HBox>
+										<HBox alignItems="Center" wrap="Wrap" renderType="Bare"
+											class="monitorFilterRow" visible="{= !!${monitor>/trafficTrace} }">
+											<Label text="Trace" class="monitorFilterLabel" />
+											<Text text="{monitor>/trafficTraceLabel}" class="monitorTraceFilter" />
+											<Button text="Remove" type="Transparent" icon="sap-icon://decline"
+												press=".onTrafficTraceClear" />
+										</HBox>
+										<HBox alignItems="Center" wrap="Wrap" renderType="Bare"
+											class="monitorFilterRow" visible="{= !!${monitor>/trafficSess} }">
+											<Label text="Session" class="monitorFilterLabel" />
+											<Text text="{monitor>/trafficSessLabel}" class="monitorTraceFilter" />
+											<Button text="Remove" type="Transparent" icon="sap-icon://decline"
+												press=".onTrafficSessClear" />
+										</HBox>
+									</VBox>
+								</VBox>
+							</uxap:ObjectPageSubSection>
+						</uxap:subSections>
+					</uxap:ObjectPageSection>
+
+					<uxap:ObjectPageSection id="timelineSection" titleUppercase="false" title="Timeline" class="hideSubsectionHeader">
+						<uxap:subSections>
+							<uxap:ObjectPageSubSection title="Timeline">
+								<VBox width="100%" class="monitorSectionBody">
+									<Title text="Timeline" level="H5" />
+<VBox id="cursorBar" width="100%" class="monitorTimelineBar">
+										<customData>
+											<core:CustomData key="mode" value="{monitor>/cursor/view}" writeToDom="true" />
+										</customData>
+										<HBox renderType="Bare" justifyContent="SpaceBetween" alignItems="Center" wrap="Wrap" class="monitorTlRow monitorTlTop">
+											<HBox renderType="Bare" alignItems="Center" wrap="Wrap" class="monitorTlState">
+												<Text class="monitorCursorBanner" text="{monitor>/cursor/label}" wrapping="false" tooltip="Live: the window ends at now. Past: the window no longer ends at now. Paused: the view is frozen." />
+												<Text class="monitorCursorSub" text="{monitor>/cursor/sub}" wrapping="false" />
+												<Text class="monitorCursorSel" text="{monitor>/cursor/selLabel}" wrapping="false"
+													visible="{= !!${monitor>/cursor/sel} }" />
+												<Button icon="sap-icon://decline" type="Transparent" tooltip="Clear selected range"
+													visible="{= !!${monitor>/cursor/sel} }" press=".onCursorSelClear" />
+												<BusyIndicator size="1rem" visible="{monitor>/cursor/loading}" />
+											</HBox>
+											<HBox renderType="Bare" alignItems="Center" class="monitorTlActions">
+												<Button icon="{= ${monitor>/cursor/mode} === 'paused' ? 'sap-icon://media-play' : 'sap-icon://media-pause' }"
+													text="{= ${monitor>/cursor/mode} === 'paused' ? 'Resume' : 'Pause' }"
+													tooltip="Pause freezes the view. Resume puts it back live."
+													type="Transparent" press=".onCursorPauseToggle" />
+												<Button text="Back to live" icon="sap-icon://journey-arrive" type="Emphasized"
+													visible="{= ${monitor>/cursor/view} !== 'live' }"
+													tooltip="The window ends at now again and follows the live edge" press=".onCursorGoLive" />
+											</HBox>
+										</HBox>
+										<VBox renderType="Bare" class="monitorRangeBox">
+												<HBox renderType="Bare" alignItems="Center" wrap="Wrap">
+													<Text class="monitorRangeKey" text="From" wrapping="false" />
+													<Text class="monitorRangeChip" text="{monitor>/chart/winFrom}" wrapping="false" />
+													<Text class="monitorRangeKey" text="to" wrapping="false" />
+													<Text class="monitorRangeChip" text="{monitor>/chart/winTo}" wrapping="false" />
+												</HBox>
+											</VBox>
+										<HBox renderType="Bare" justifyContent="SpaceBetween" alignItems="Center" wrap="Wrap" class="monitorTlRow monitorTlBottom">
+											<HBox renderType="Bare" alignItems="Center" class="monitorTlRange">
+												<HBox renderType="Bare" class="actRangeBtns">
+											<Button text="Last 5 min" type="{= ${monitor>/chart/range} === '300' ? 'Emphasized' : 'Transparent' }" press=".onChartRange"><customData><core:CustomData key="span" value="300" /></customData></Button>
+											<Button text="Last hour" type="{= ${monitor>/chart/range} === '3600' ? 'Emphasized' : 'Transparent' }" press=".onChartRange"><customData><core:CustomData key="span" value="3600" /></customData></Button>
+											<Button text="Last 6 h" type="{= ${monitor>/chart/range} === '21600' ? 'Emphasized' : 'Transparent' }" press=".onChartRange"><customData><core:CustomData key="span" value="21600" /></customData></Button>
+											<Button text="Last 24 h" type="{= ${monitor>/chart/range} === '86400' ? 'Emphasized' : 'Transparent' }" press=".onChartRange"><customData><core:CustomData key="span" value="86400" /></customData></Button>
+											<Button text="Last 7 days" type="{= ${monitor>/chart/range} === '604800' ? 'Emphasized' : 'Transparent' }" press=".onChartRange"><customData><core:CustomData key="span" value="604800" /></customData></Button>
+											<Button text="Last 30 days" type="{= ${monitor>/chart/range} === '2592000' ? 'Emphasized' : 'Transparent' }" press=".onChartRange"><customData><core:CustomData key="span" value="2592000" /></customData></Button>
+											<Button text="Custom" type="{= ${monitor>/chart/range} === 'custom' ? 'Emphasized' : 'Transparent' }"
+												tooltip="Pick an exact From / To date and time" press=".onChartCustomRange" />
+										</HBox>
+											</HBox>
+											
+										</HBox>
+									</VBox>
+								</VBox>
+							</uxap:ObjectPageSubSection>
+						</uxap:subSections>
+					</uxap:ObjectPageSection>
+
+					<!-- Section 3: Activity (time chart over /api/series; does not download raw events) -->
+					<uxap:ObjectPageSection id="activitySection" titleUppercase="false" title="Activity" class="hideSubsectionHeader monitorActivitySection">
+						<uxap:subSections>
+							<uxap:ObjectPageSubSection title="Activity">
+								<VBox width="100%" class="monitorSectionBody">
+									<OverflowToolbar class="sapUiNoMarginBottom monitorVizToolbar">
+										<Title text="Activity" level="H5" />
+									</OverflowToolbar>
+									<core:HTML id="activityHtml" preferDOM="true"
+										content="&lt;div id=&quot;actRoot&quot; class=&quot;actChart&quot;&gt;&lt;/div&gt;" />
+									<Title text="Response time" level="H6" class="downTitle" tooltip="Mean of each interval, with the band between the 5th percentile (fastest) and the 95th (slowest). Higher = slower" />
+									<core:HTML id="latHtml" preferDOM="true"
+										content="&lt;div id=&quot;latRoot&quot; class=&quot;actChart&quot;&gt;&lt;/div&gt;" />
+									<Title text="Service outages" level="H6" class="downTitle" />
+									<core:HTML id="downHtml" preferDOM="true"
+										content="&lt;div id=&quot;downRoot&quot; class=&quot;actChart&quot;&gt;&lt;/div&gt;" />
+								</VBox>
+							</uxap:ObjectPageSubSection>
+						</uxap:subSections>
+					</uxap:ObjectPageSection>
+
+					<!-- Section 4: Resources (CPU/memory per service; same view and cursor as Activity) -->
+					<uxap:ObjectPageSection id="evolucionSection" titleUppercase="false" title="Resources" class="hideSubsectionHeader monitorEvolucionSection">
+						<uxap:subSections>
+							<uxap:ObjectPageSubSection title="Resources">
+								<VBox width="100%" class="monitorSectionBody">
+									<OverflowToolbar class="sapUiNoMarginBottom monitorVizToolbar">
+										<Title text="Resources" level="H5" />
+										<ToolbarSpacer />
+										<Select selectedKey="{monitor>/gfx/server}" items="{monitor>/resChart/serverItems}"
+											change=".onGfxChange" width="15rem" tooltip="Server (detector) whose services are charted">
+											<core:Item key="{monitor>key}" text="{monitor>text}" />
+										</Select>
+									</OverflowToolbar>
+									<core:HTML id="resChartHtml" preferDOM="true"
+										content="&lt;div id=&quot;resChartRoot&quot; class=&quot;actChart&quot;&gt;&lt;/div&gt;" />
+								</VBox>
+							</uxap:ObjectPageSubSection>
+						</uxap:subSections>
+					</uxap:ObjectPageSection>
+
+					<!-- Section 5: Traffic -->
+					<uxap:ObjectPageSection id="trafficSection" titleUppercase="false" title="Traffic" class="hideSubsectionHeader">
+						<uxap:subSections>
+							<uxap:ObjectPageSubSection title="Traffic">
+								<VBox width="100%" class="monitorSectionBody monitorTraffic">
+
+									<!-- List bar -->
+									<OverflowToolbar class="monitorListToolbar sapUiSizeCompact" style="Clear">
+										<Title text="Events" level="H5" />
+									</OverflowToolbar>
+
+									<HBox id="trafficSplit" class="monitorTrafficSplit" width="100%"
+										alignItems="Stretch" renderType="Bare">
+										<VBox class="monitorTrafficTableWrap" renderType="Bare">
+											<ScrollContainer id="trafficScroll" vertical="true" horizontal="false"
+												height="100%" width="100%">
+												<Table id="trafficTable" mode="SingleSelectMaster"
+													class="sapUiSizeCompact monitorTrafficTable"
+													items="{monitor>/trafficVisible}"
+													selectionChange=".onTrafficSelect"
+													sticky="ColumnHeaders" fixedLayout="false">
+													<noData>
+														<VBox alignItems="Center" class="monitorEmpty">
+															<Title text="No events match these filters" level="H5" />
+															<Text text="{monitor>/emptyHint}" class="muted" textAlign="Center" />
+															<Button text="Reset filters" type="Emphasized"
+																class="sapUiTinyMarginTop" press=".onResetFilters" />
+														</VBox>
+													</noData>
+													<columns>
+														<Column width="6.75rem"><Text text="Time" /></Column>
+														<Column width="8.5rem"><Text text="Service" /></Column>
+														<Column width="4.5rem" styleClass="monitorColOpt"><Text text="Type" /></Column>
+														<Column width="4.75rem"><Text text="Method" /></Column>
+														<Column width="auto" minScreenWidth="Tablet" styleClass="monitorColEp"><Text text="Endpoint" /></Column>
+														<Column width="4.5rem"><Text text="Status" /></Column>
+														<Column width="5rem" hAlign="End"><Text text="Duration" /></Column>
+														<Column width="5.25rem" hAlign="End" minScreenWidth="Desktop" styleClass="monitorColOpt"><Text text="↑ Request" /></Column>
+														<Column width="5.75rem" hAlign="End" minScreenWidth="Desktop" styleClass="monitorColOpt"><Text text="↓ Response" /></Column>
+														<Column width="5.5rem" minScreenWidth="Desktop" styleClass="monitorColOpt"><Text text="Trace" /></Column>
+													</columns>
+													<items>
+														<ColumnListItem type="Active" vAlign="Middle"
+															selected="{monitor>sel}">
+															<customData>
+																<core:CustomData key="kind" value="{monitor>kindKey}" writeToDom="true" />
+																<core:CustomData key="rid" value="{monitor>rid}" writeToDom="true" />
+															</customData>
+															<cells>
+																<Text text="{monitor>time}" wrapping="false" class="monitorMono monitorTime" />
+																<Text text="{monitor>svc}" tooltip="{monitor>svcTip}" wrapping="false" class="monitorSvc">
+																	<customData>
+																		<core:CustomData key="svc" value="{monitor>svcKey}" writeToDom="true" />
+																	</customData>
+																</Text>
+																<Text text="{monitor>kind}" tooltip="{monitor>kindTip}" wrapping="false" class="monitorKind" />
+																<Text text="{monitor>method}" wrapping="false" class="monitorMethod" />
+																<Text text="{monitor>endpoint}" tooltip="{monitor>endpointTip}" wrapping="false" maxLines="1" class="monitorMono monitorEndpoint" />
+																<ObjectStatus text="{monitor>status}" state="{monitor>stState}" tooltip="{monitor>stTip}" class="monitorStatus" />
+																<ObjectStatus text="{monitor>ms}" state="{monitor>msState}" class="monitorDur" />
+																<Text text="{monitor>up}" wrapping="false" textAlign="End" class="monitorNum" />
+																<Text text="{monitor>down}" wrapping="false" textAlign="End" class="monitorNum" />
+																<Text text="{monitor>trace}" tooltip="{monitor>traceFull}" wrapping="false" class="monitorMono monitorTrace" />
+															</cells>
+														</ColumnListItem>
+													</items>
+												</Table>
+											</ScrollContainer>
+											<OverflowToolbar class="monitorPagerToolbar sapUiSizeCompact" style="Clear">
+												<Text text="{monitor>/trafficCountLabel}" class="monitorCount" />
+<Text text="{monitor>/trafficPageLabel}" class="monitorCount" />
+												<ToolbarSpacer />
+												<Button text="Previous" icon="sap-icon://navigation-left-arrow"
+													type="Transparent" enabled="{monitor>/trafficPrevEnabled}"
+													press=".onTrafficPagePrev" />
+												<Button text="Next" icon="sap-icon://navigation-right-arrow"
+													iconFirst="false" type="Transparent"
+													enabled="{monitor>/trafficNextEnabled}"
+													press=".onTrafficPageNext" />
+											</OverflowToolbar>
+										</VBox>
+
+										<!-- Detail side panel (full height) -->
+										<VBox id="detailPanel" visible="{monitor>/detailVisible}"
+											class="monitorDetailPanel" renderType="Bare">
+											<OverflowToolbar class="monitorDetailToolbar sapUiSizeCompact" style="Clear">
+												<Title text="Event detail" level="H5" />
+												<ToolbarSpacer />
+												<Button icon="sap-icon://decline" type="Transparent"
+													tooltip="Close (Esc)" press=".onDetailClose" />
+											</OverflowToolbar>
+											<VBox id="detailHead" class="monitorDetailHead" renderType="Bare" />
+											<HBox class="monitorDetailTabs" renderType="Bare">
+												<SegmentedButton id="detailTabs" selectedKey="{monitor>/detailTab}"
+													selectionChange=".onDetailTabSelect">
+													<items>
+														<SegmentedButtonItem key="summary" text="Summary" />
+														<SegmentedButtonItem key="message" text="Message"
+															visible="{monitor>/detailIsWs}" />
+													</items>
+												</SegmentedButton>
+											</HBox>
+											<VBox id="detailBody" class="monitorDetailBody" renderType="Bare" />
+										</VBox>
+									</HBox>
+								</VBox>
+							</uxap:ObjectPageSubSection>
+						</uxap:subSections>
+					</uxap:ObjectPageSection>
+
+					<!-- Section 6: Connected users (Web Client | Service Layer side by side) -->
+					<uxap:ObjectPageSection titleUppercase="false" title="Users" class="hideSubsectionHeader">
+						<uxap:subSections>
+							<uxap:ObjectPageSubSection title="Users">
+								<VBox width="100%" class="monitorSectionBody">
+<HBox width="100%" renderType="Bare" alignItems="Start" class="monitorSessionsSplit">
+										<VBox width="50%" class="monitorSessionsPane">
+											<OverflowToolbar class="sapUiNoMarginBottom monitorVizToolbar">
+												<Title text="Web Client Users" level="H5" />
+												<ToolbarSpacer />
+												<Text text="{monitor>/sessions/webCountLabel}" />
+											</OverflowToolbar>
+											<Table id="idWebRowsSessionsTable" items="{monitor>/sessions/webRows}"
+												noDataText="No Web Client sessions"
+												class="monitorSessionsTable"
+												fixedLayout="true">
+												<columns>
+													<Column width="6.5rem"><Text text="User" /></Column>
+													<Column width="6.5rem"><Text text="Company" /></Column>
+													<Column width="5rem" minScreenWidth="Desktop" demandPopin="true"><Text text="Origin" /></Column>
+													<Column width="5.5rem"><Text text="Connected" /></Column>
+													<Column width="4.5rem" hAlign="End"><Text text="Expires" /></Column>
+													<Column width="5.5rem"><Text text="Ended" /></Column>
+													<Column width="5rem"><Text text="Status" /></Column>
+													<Column width="5.5rem" minScreenWidth="Desktop" demandPopin="true"><Text text="Session" /></Column>
+												</columns>
+												<items>
+													<ColumnListItem>
+														<customData>
+															<core:CustomData key="sess-on" value="{= ${monitor>active} ? '1' : '0' }" writeToDom="true" />
+															<core:CustomData key="sess-hist" value="{= ${monitor>isHistory} ? '1' : '0' }" writeToDom="true" />
+															<core:CustomData key="sess-sib" value="{= ${monitor>isSibling} ? '1' : '0' }" writeToDom="true" />
+														</customData>
+														<cells>
+															<HBox alignItems="Center" renderType="Bare">
+																<Button type="Transparent"
+																	icon="{= ${monitor>expanded} ? 'sap-icon://slim-arrow-down' : 'sap-icon://slim-arrow-right' }"
+																	visible="{monitor>expandable}"
+																	press=".onToggleSessionHistory"
+																	tooltip="Connection history"
+																	class="monitorSessionExpandBtn" />
+																<Text text="" width="1.75rem"
+																	visible="{= !${monitor>expandable} &amp;&amp; !${monitor>isHistory} }" />
+																<Text text="{monitor>userLabel}" class="monitorSessionUser" />
+															</HBox>
+															<Text text="{monitor>company}" />
+															<Text text="{monitor>originText}" />
+															<Text text="{monitor>loginLabel}" />
+															<Text text="{monitor>leftLabel}" />
+															<Text text="{monitor>endedLabel}" />
+															<ObjectStatus text="{monitor>stateText}" state="{monitor>stateState}" />
+															<Text text="{monitor>sessionLabel}" class="monitorMono" />
+														</cells>
+													</ColumnListItem>
+												</items>
+											</Table>
+										</VBox>
+										<VBox width="50%" class="monitorSessionsPane">
+											<OverflowToolbar class="sapUiNoMarginBottom monitorVizToolbar">
+												<Title text="Service Layer Users" level="H5" />
+												<ToolbarSpacer />
+												<Text text="{monitor>/sessions/slCountLabel}" />
+											</OverflowToolbar>
+											<Table id="idSlRowsSessionsTable" items="{monitor>/sessions/slRows}"
+												noDataText="No external Service Layer sessions"
+												class="monitorSessionsTable"
+												fixedLayout="true">
+												<columns>
+													<Column width="6.5rem"><Text text="User" /></Column>
+													<Column width="6.5rem"><Text text="Company" /></Column>
+													<Column width="5.5rem"><Text text="Connected" /></Column>
+													<Column width="4.5rem" hAlign="End"><Text text="Expires" /></Column>
+													<Column width="5.5rem"><Text text="Ended" /></Column>
+													<Column width="5rem"><Text text="Status" /></Column>
+													<Column width="5.5rem" minScreenWidth="Desktop" demandPopin="true"><Text text="Session" /></Column>
+												</columns>
+												<items>
+													<ColumnListItem>
+														<customData>
+															<core:CustomData key="sess-on" value="{= ${monitor>active} ? '1' : '0' }" writeToDom="true" />
+															<core:CustomData key="sess-hist" value="{= ${monitor>isHistory} ? '1' : '0' }" writeToDom="true" />
+															<core:CustomData key="sess-sib" value="{= ${monitor>isSibling} ? '1' : '0' }" writeToDom="true" />
+														</customData>
+														<cells>
+															<HBox alignItems="Center" renderType="Bare">
+																<Button type="Transparent"
+																	icon="{= ${monitor>expanded} ? 'sap-icon://slim-arrow-down' : 'sap-icon://slim-arrow-right' }"
+																	visible="{monitor>expandable}"
+																	press=".onToggleSessionHistory"
+																	tooltip="Connection history"
+																	class="monitorSessionExpandBtn" />
+																<Text text="" width="1.75rem"
+																	visible="{= !${monitor>expandable} &amp;&amp; !${monitor>isHistory} }" />
+																<Text text="{monitor>userLabel}" class="monitorSessionUser" />
+															</HBox>
+															<Text text="{monitor>company}" />
+															<Text text="{monitor>loginLabel}" />
+															<Text text="{monitor>leftLabel}" />
+															<Text text="{monitor>endedLabel}" />
+															<ObjectStatus text="{monitor>stateText}" state="{monitor>stateState}" />
+															<Text text="{monitor>sessionLabel}" class="monitorMono" />
+														</cells>
+													</ColumnListItem>
+												</items>
+											</Table>
+										</VBox>
+									</HBox>
+								</VBox>
+							</uxap:ObjectPageSubSection>
+						</uxap:subSections>
+					</uxap:ObjectPageSection>
+
+					<!-- Section: Alerts -->
+					<uxap:ObjectPageSection id="alertasSection" titleUppercase="false" title="Alerts" class="hideSubsectionHeader">
+						<uxap:subSections>
+							<uxap:ObjectPageSubSection title="Alerts">
+								<VBox width="100%" class="monitorSectionBody ajPage">
+									<VBox class="ajCard" visible="{= !${monitor>/alerts/configured}}"><VBox alignItems="Center" class="ajEmpty"><core:Icon src="sap-icon://email" class="ajEmptyIcon" /><Text text="Alert emails are not set up. Configure the SMTP email first to add recipients." /><Button text="Configure SMTP email" icon="sap-icon://action-settings" type="Emphasized" press=".onSmtpDialog" /></VBox></VBox>
+<VBox class="ajCard" visible="{monitor>/alerts/configured}">
+										<HBox class="ajCardHead ajCardHeadRow" alignItems="Center" justifyContent="SpaceBetween">
+											<VBox>
+												<Title text="Alert recipients" level="H5" />
+											</VBox>
+											<Button text="Add recipient" icon="sap-icon://add" press=".onRecipientAdd" />
+										</HBox>
+										<Table id="alertRecipientsTable" items="{monitor>/alerts/recipients}" fixedLayout="true" class="ajTable">
+											<noData>
+												<VBox alignItems="Center" class="ajEmpty">
+													<core:Icon src="sap-icon://email" class="ajEmptyIcon" />
+													<Text text="No recipients: nobody will be notified" />
+													<Button text="Add recipient" icon="sap-icon://add" type="Emphasized" press=".onRecipientAdd" />
+												</VBox>
+											</noData>
+											<columns>
+												<Column><Text text="Email" /></Column>
+												<Column><Text text="Notify about" /></Column>
+												<Column width="8rem" hAlign="Center"><Text text="Also on recovery" /></Column>
+												<Column width="3.5rem" />
+											</columns>
+											<items>
+												<ColumnListItem>
+													<cells>
+														<Text text="{monitor>email}" />
+														<MultiComboBox width="100%" selectedKeys="{monitor>types}" items="{monitor>/alerts/types}" placeholder="Nothing selected" selectionFinish=".onTypesMultiComboBoxSelectionFinish">
+															<core:Item key="{monitor>key}" text="{monitor>text}" />
+														</MultiComboBox>
+														<CheckBox selected="{monitor>recovery}" select=".onCheckBoxRecipientSelect" tooltip="Also send the 'restored / back to normal' email for the selected alerts" />
+														<Button icon="sap-icon://delete" type="Transparent" tooltip="Delete recipient" press=".onRecipientDelete" />
+													</cells>
+												</ColumnListItem>
+											</items>
+										</Table>
+										<HBox class="ajActions" alignItems="Center" justifyContent="SpaceBetween">
+											<HBox class="ajActions">
+																							</HBox><Button text="SMTP email" icon="sap-icon://action-settings" press=".onSmtpDialog" />
+										</HBox>
+									</VBox>
+								</VBox>
+							</uxap:ObjectPageSubSection>
+						</uxap:subSections>
+					</uxap:ObjectPageSection>
+
+					<!-- Section: Settings — Email (SMTP), History retention, Detector data sending -->
+					<uxap:ObjectPageSection id="ajustesSection" titleUppercase="false" title="Settings" class="hideSubsectionHeader">
+						<uxap:subSections>
+							<uxap:ObjectPageSubSection title="Settings">
+								<VBox width="100%" class="monitorSectionBody ajPage">
+										<VBox class="ajCard">
+											<HBox class="ajCardHead ajCardHeadRow" alignItems="Center" justifyContent="SpaceBetween">
+												<VBox>
+													<Title text="Settings" level="H5" />
+												</VBox>
+												<Button text="Edit settings" icon="sap-icon://edit" press=".onEditSettings" />
+											</HBox>
+											<form:SimpleForm class="ajForm ajFormRo" editable="false" layout="ColumnLayout" columnsM="1" columnsL="1" columnsXL="1">
+												<Label text="Central server name" />
+												<Text text="{= ${monitor>/centralServerName} || 'B1 Web Client Monitor - ENV' }" />
+												<Label text="History retention (days)" />
+												<Text text="{monitor>/retencion/dias}" />
+												<Label text="Max size (MB)" />
+												<Text text="{monitor>/retencion/maxMb}" />
+												<Label text="Detector data sending (seconds)" />
+												<Text text="{monitor>/envio/segundos}" />
+											</form:SimpleForm>
+										</VBox>
+								</VBox>
+							</uxap:ObjectPageSubSection>
+						</uxap:subSections>
+					</uxap:ObjectPageSection>
+
+					<!-- Section: Info -->
+					<uxap:ObjectPageSection id="infoSection" titleUppercase="false" title="Info" class="hideSubsectionHeader">
+						<uxap:subSections>
+							<uxap:ObjectPageSubSection title="Info">
+								<VBox width="100%" class="monitorSectionBody ajPage">
+									<VBox class="ajCard">
+										<VBox class="ajCardHead">
+											<Title text="Info" level="H5" />
+										</VBox>
+										<form:SimpleForm class="ajForm ajFormRo" editable="false" layout="ColumnLayout" columnsM="1" columnsL="1" columnsXL="1">
+											<Label text="Data folder" />
+											<Text text="{monitor>/retencion/dataDir}" class="ajPath" />
+											<Label text="Database" />
+											<Text text="{monitor>/retencion/storePath}" class="ajPath" />										</form:SimpleForm>
+										<Text class="ajHint ajNote" text="Locations are set at install time. To move them, reinstall, or move the data and restart the backend. Each detector reads the Web Client logs from its own server." />
+									</VBox>
+								</VBox>
+							</uxap:ObjectPageSubSection>
+						</uxap:subSections>
+					</uxap:ObjectPageSection>
+
+						<!-- Section 1: Timeline — one bar (state + ranges + zoom + pause) -->
+
+				</uxap:sections>
+			</uxap:ObjectPageLayout>
+			</VBox>
+		</content>
+	</Page>
+</mvc:View>

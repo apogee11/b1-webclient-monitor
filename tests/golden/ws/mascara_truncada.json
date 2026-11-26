@@ -1,0 +1,33 @@
+{
+ "corridas": [
+  {
+   "mensajes": [],
+   "modo": "golpe",
+   "sizes": 4
+  },
+  {
+   "mensajes": [],
+   "modo": "byte_a_byte",
+   "sizes": 1
+  },
+  {
+   "mensajes": [],
+   "modo": "aleatorio_a",
+   "sizes": [
+    4
+   ]
+  },
+  {
+   "mensajes": [],
+   "modo": "aleatorio_b",
+   "sizes": [
+    1,
+    3
+   ]
+  }
+ ],
+ "deflate": false,
+ "entrada_hex": "81850102",
+ "max_body": 262144,
+ "nombre": "mascara_truncada"
+}

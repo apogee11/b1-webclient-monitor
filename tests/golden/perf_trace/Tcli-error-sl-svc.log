@@ -1,0 +1,20 @@
+2026-11-18 16:21:21.204 [0000000000000000a1b2c3d4e5f60e01] DEBUG 7972 11555 --- [0.1-9902-exec-2] o.s.w.f.CommonsRequestLoggingFilter  : Before request [GET /tcli/co/detail/OCRD/Bo.Get?object=OCRD&tableAlias=OCRD&viewName=OCRD.detailView&action=Bo.Get&ui=true&id=OCRD%2CXXXX]
+2026-11-18 16:21:21.254 [] ERROR 7972 11555 --- [0.1-9902-exec-2] c.s.b1.web.core.WebExceptionHandler  : exception
+java.lang.reflect.UndeclaredThrowableException
+	at jdk.proxy2/jdk.proxy2.$Proxy169.all(Unknown Source)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:359)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Caused by: com.sap.b1.svcl.client.ServiceLayerException: Value too long in field "OSDA.KeyVal1" for item 'SECRETO-123'. (-2038)
+	at com.sap.b1.svcl.client.utils.ServiceLayerErrorDecoder.decode(ServiceLayerErrorDecoder.java:42)
+	at feign.InvocationContext.decodeError(InvocationContext.java:133)
+	... 149 common frames omitted
+2026-11-18 16:21:21.268 [] DEBUG 7972 11555 --- [0.1-9902-exec-2] o.s.w.f.CommonsRequestLoggingFilter  : After request [GET /tcli/co/detail/OCRD/Bo.Get?object=OCRD&id=OCRD%2CXXXX]
+2026-11-18 16:21:22.100 [0000000000000000a1b2c3d4e5f60e02] DEBUG 7972 11555 --- [0.1-9902-exec-3] o.s.w.f.CommonsRequestLoggingFilter  : Before request [GET /tcli/co/detail/OQUT/Bo.Get?object=OQUT&id=OQUT%2C1]
+2026-11-18 16:21:22.211 [] DEBUG 7972 11555 --- [0.1-9902-exec-3] o.s.w.f.CommonsRequestLoggingFilter  : After request [GET /tcli/co/detail/OQUT/Bo.Get?object=OQUT&id=OQUT%2C1]
+2026-11-18 16:21:30.000 [] ERROR 7972 11999 --- [pool-3-thread-1] i.o.exporter.internal.http.HttpExporter : Failed to export
+java.net.ConnectException: Failed to connect to localhost/[0:0:0:0:0:0:0:1]:4317
+2026-11-18 16:21:31.000 [] ERROR 7972 11555 --- [0.1-9902-exec-5] c.s.b1.web.core.WebExceptionHandler  : exception
+java.lang.NumberFormatException: For input string: "SECRETO"
+	at java.base/java.lang.Integer.parseInt(Integer.java:662)

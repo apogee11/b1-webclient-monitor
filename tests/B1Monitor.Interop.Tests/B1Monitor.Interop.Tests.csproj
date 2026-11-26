@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <ProjectReference Include="..\..\src\B1Monitor.Backend.Core\B1Monitor.Backend.Core.csproj" />
+    <ProjectReference Include="..\..\src\B1Monitor.Detector.Core\B1Monitor.Detector.Core.csproj" />
+    <ProjectReference Include="..\..\src\B1Monitor.Contracts\B1Monitor.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\B1Monitor.Common\B1Monitor.Common.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Soporte compartido con Detector.Tests (sin duplicar código). PuertosLibres se redefine aquí (rango 18400-18499). -->
+    <Compile Include="..\B1Monitor.Detector.Tests\Support\RepoPaths.cs" Link="Support\Compartido\RepoPaths.cs" />
+    <Compile Include="..\B1Monitor.Detector.Tests\Support\LanzadorDotnet.cs" Link="Support\Compartido\LanzadorDotnet.cs" />
+    <Compile Include="..\B1Monitor.Detector.Tests\Support\SistemaEscenario.cs" Link="Support\Compartido\SistemaEscenario.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

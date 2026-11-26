@@ -1,0 +1,50 @@
+{
+ "events": [
+  {
+   "dst": "127.0.0.1:50000",
+   "dur": 3.0,
+   "flow": 1,
+   "id": 1,
+   "kind": "flow",
+   "method": "CONNECT",
+   "note": "Encrypted leg client -> Apache balancer (50000). The clear content appears as HTTP rows on nodes 50001-50010 (balancer -> node hop, no TLS).",
+   "port": 50000,
+   "proto": "TLS",
+   "req_size": 80,
+   "res_size": 505,
+   "service": "servicelayer",
+   "sni": "localhost",
+   "src": "127.0.0.1:52011",
+   "src_proc": "tcli",
+   "src_remote": false,
+   "state": "closed",
+   "te": 1700000000.0035,
+   "ts": 1700000000.0005,
+   "url": "localhost"
+  }
+ ],
+ "flows_open": 0,
+ "publications": [
+  [
+   1,
+   "open"
+  ],
+  [
+   1,
+   "closed"
+  ]
+ ],
+ "stats": {
+  "errors": 0,
+  "gaps": 0,
+  "matched": 8,
+  "packets": 8
+ },
+ "svc_stats": {
+  "servicelayer": [
+   80,
+   505,
+   0
+  ]
+ }
+}

@@ -1,0 +1,175 @@
+{
+ "config": {
+  "services": {
+   "tcli": {
+    "ports": [
+     9902
+    ]
+   },
+   "servicelayer": {
+    "ports": [
+     50000,
+     50001,
+     50002
+    ]
+   },
+   "sld": {
+    "ports": [
+     40000
+    ],
+    "probe": false
+   },
+   "raro": "no es un dict"
+  },
+  "availability": {
+   "interval_seconds": 5,
+   "confirm_failures": 2
+  }
+ },
+ "cycles": [
+  {
+   "t": 10.0,
+   "listening": null
+  },
+  {
+   "t": 15.0,
+   "listening": [
+    9902
+   ]
+  },
+  {
+   "t": 20.0,
+   "listening": null
+  },
+  {
+   "t": 25.0,
+   "listening": []
+  },
+  {
+   "t": 30.0,
+   "listening": []
+  }
+ ],
+ "snapshots": [
+  null,
+  {
+   "t": 10.0,
+   "interval": 5.0,
+   "targets": []
+  },
+  {
+   "t": 15.0,
+   "interval": 5.0,
+   "targets": [
+    {
+     "k": "tcli:9902",
+     "svc": "tcli",
+     "port": 9902,
+     "host": null,
+     "label": "tcli",
+     "up": true,
+     "since": 15.0
+    }
+   ]
+  },
+  {
+   "t": 20.0,
+   "interval": 5.0,
+   "targets": [
+    {
+     "k": "tcli:9902",
+     "svc": "tcli",
+     "port": 9902,
+     "host": null,
+     "label": "tcli",
+     "up": true,
+     "since": 15.0
+    }
+   ]
+  },
+  {
+   "t": 25.0,
+   "interval": 5.0,
+   "targets": [
+    {
+     "k": "tcli:9902",
+     "svc": "tcli",
+     "port": 9902,
+     "host": null,
+     "label": "tcli",
+     "up": true,
+     "since": 15.0
+    },
+    {
+     "k": "servicelayer:50000",
+     "svc": "servicelayer",
+     "port": 50000,
+     "host": null,
+     "label": "servicelayer :50000",
+     "up": false,
+     "since": 15.0
+    },
+    {
+     "k": "servicelayer:50001",
+     "svc": "servicelayer",
+     "port": 50001,
+     "host": null,
+     "label": "servicelayer :50001",
+     "up": false,
+     "since": 15.0
+    },
+    {
+     "k": "servicelayer:50002",
+     "svc": "servicelayer",
+     "port": 50002,
+     "host": null,
+     "label": "servicelayer :50002",
+     "up": false,
+     "since": 15.0
+    }
+   ]
+  },
+  {
+   "t": 30.0,
+   "interval": 5.0,
+   "targets": [
+    {
+     "k": "tcli:9902",
+     "svc": "tcli",
+     "port": 9902,
+     "host": null,
+     "label": "tcli",
+     "up": false,
+     "since": 25.0
+    },
+    {
+     "k": "servicelayer:50000",
+     "svc": "servicelayer",
+     "port": 50000,
+     "host": null,
+     "label": "servicelayer :50000",
+     "up": false,
+     "since": 15.0
+    },
+    {
+     "k": "servicelayer:50001",
+     "svc": "servicelayer",
+     "port": 50001,
+     "host": null,
+     "label": "servicelayer :50001",
+     "up": false,
+     "since": 15.0
+    },
+    {
+     "k": "servicelayer:50002",
+     "svc": "servicelayer",
+     "port": 50002,
+     "host": null,
+     "label": "servicelayer :50002",
+     "up": false,
+     "since": 15.0
+    }
+   ]
+  }
+ ]
+}

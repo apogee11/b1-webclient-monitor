@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.bmp binary
+*.sqlite binary
+release/** -text

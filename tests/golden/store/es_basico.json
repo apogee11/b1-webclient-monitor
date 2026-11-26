@@ -1,0 +1,486 @@
+{
+ "max_events": 15000,
+ "ops": [
+  {
+   "op": "max_id"
+  },
+  {
+   "op": "count"
+  },
+  {
+   "op": "get_last"
+  },
+  {
+   "ev": {
+    "id": 1,
+    "kind": "http",
+    "method": "GET",
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000001.0,
+    "url": "/tcli/x/1"
+   },
+   "op": "put"
+  },
+  {
+   "ev": {
+    "id": 2,
+    "kind": "flow",
+    "method": "GET",
+    "note": "ñ ✓",
+    "service": "tcli",
+    "state": "open",
+    "status": null,
+    "te": null,
+    "ts": 1700000002.0,
+    "url": "/tcli/x/2"
+   },
+   "op": "put"
+  },
+  {
+   "ev": {
+    "_interno": 1,
+    "id": 3,
+    "kind": "http",
+    "method": "GET",
+    "req_headers": [
+     [
+      "Host",
+      "x"
+     ]
+    ],
+    "rev": 4,
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000003.0,
+    "url": "/tcli/x/3"
+   },
+   "op": "put"
+  },
+  {
+   "ev": {
+    "kind": "http"
+   },
+   "op": "put"
+  },
+  {
+   "last": 0,
+   "op": "pending"
+  },
+  {
+   "last": 1,
+   "op": "pending"
+  },
+  {
+   "last": 3,
+   "op": "pending"
+  },
+  {
+   "last": 0,
+   "limit": 2,
+   "op": "pending"
+  },
+  {
+   "last": 0,
+   "limit": 0,
+   "op": "pending"
+  },
+  {
+   "last": 0,
+   "limit": -5,
+   "op": "pending"
+  },
+  {
+   "id": 2,
+   "op": "get"
+  },
+  {
+   "id": 99,
+   "op": "get"
+  },
+  {
+   "ev": {
+    "id": 2,
+    "kind": "flow",
+    "method": "GET",
+    "note": "cerrado",
+    "rev": 7,
+    "service": "tcli",
+    "state": "closed",
+    "status": null,
+    "ts": 1700000002.0,
+    "url": "/tcli/x/2"
+   },
+   "op": "put"
+  },
+  {
+   "id": 2,
+   "op": "get"
+  },
+  {
+   "op": "count"
+  },
+  {
+   "op": "max_id"
+  },
+  {
+   "ids": [
+    1,
+    2,
+    3,
+    77
+   ],
+   "op": "get_many"
+  },
+  {
+   "ids": [],
+   "op": "get_many"
+  },
+  {
+   "limit": 2,
+   "op": "export"
+  },
+  {
+   "limit": 100,
+   "op": "export"
+  },
+  {
+   "id": 2,
+   "op": "set_last"
+  },
+  {
+   "op": "get_last"
+  },
+  {
+   "op": "stats"
+  },
+  {
+   "op": "clear"
+  },
+  {
+   "op": "count"
+  },
+  {
+   "op": "max_id"
+  },
+  {
+   "op": "stats"
+  }
+ ],
+ "results": [
+  0,
+  0,
+  0,
+  null,
+  null,
+  null,
+  null,
+  [
+   {
+    "id": 1,
+    "kind": "http",
+    "method": "GET",
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000001.0,
+    "url": "/tcli/x/1"
+   },
+   {
+    "id": 2,
+    "kind": "flow",
+    "method": "GET",
+    "note": "ñ ✓",
+    "service": "tcli",
+    "state": "open",
+    "status": null,
+    "te": null,
+    "ts": 1700000002.0,
+    "url": "/tcli/x/2"
+   },
+   {
+    "id": 3,
+    "kind": "http",
+    "method": "GET",
+    "req_headers": [
+     [
+      "Host",
+      "x"
+     ]
+    ],
+    "rev": 4,
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000003.0,
+    "url": "/tcli/x/3"
+   }
+  ],
+  [
+   {
+    "id": 2,
+    "kind": "flow",
+    "method": "GET",
+    "note": "ñ ✓",
+    "service": "tcli",
+    "state": "open",
+    "status": null,
+    "te": null,
+    "ts": 1700000002.0,
+    "url": "/tcli/x/2"
+   },
+   {
+    "id": 3,
+    "kind": "http",
+    "method": "GET",
+    "req_headers": [
+     [
+      "Host",
+      "x"
+     ]
+    ],
+    "rev": 4,
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000003.0,
+    "url": "/tcli/x/3"
+   }
+  ],
+  [],
+  [
+   {
+    "id": 1,
+    "kind": "http",
+    "method": "GET",
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000001.0,
+    "url": "/tcli/x/1"
+   },
+   {
+    "id": 2,
+    "kind": "flow",
+    "method": "GET",
+    "note": "ñ ✓",
+    "service": "tcli",
+    "state": "open",
+    "status": null,
+    "te": null,
+    "ts": 1700000002.0,
+    "url": "/tcli/x/2"
+   }
+  ],
+  [
+   {
+    "id": 1,
+    "kind": "http",
+    "method": "GET",
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000001.0,
+    "url": "/tcli/x/1"
+   },
+   {
+    "id": 2,
+    "kind": "flow",
+    "method": "GET",
+    "note": "ñ ✓",
+    "service": "tcli",
+    "state": "open",
+    "status": null,
+    "te": null,
+    "ts": 1700000002.0,
+    "url": "/tcli/x/2"
+   },
+   {
+    "id": 3,
+    "kind": "http",
+    "method": "GET",
+    "req_headers": [
+     [
+      "Host",
+      "x"
+     ]
+    ],
+    "rev": 4,
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000003.0,
+    "url": "/tcli/x/3"
+   }
+  ],
+  [
+   {
+    "id": 1,
+    "kind": "http",
+    "method": "GET",
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000001.0,
+    "url": "/tcli/x/1"
+   }
+  ],
+  {
+   "id": 2,
+   "kind": "flow",
+   "method": "GET",
+   "note": "ñ ✓",
+   "service": "tcli",
+   "state": "open",
+   "status": null,
+   "te": null,
+   "ts": 1700000002.0,
+   "url": "/tcli/x/2"
+  },
+  null,
+  null,
+  {
+   "id": 2,
+   "kind": "flow",
+   "method": "GET",
+   "note": "cerrado",
+   "rev": 7,
+   "service": "tcli",
+   "state": "closed",
+   "status": null,
+   "ts": 1700000002.0,
+   "url": "/tcli/x/2"
+  },
+  3,
+  3,
+  {
+   "1": {
+    "id": 1,
+    "kind": "http",
+    "method": "GET",
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000001.0,
+    "url": "/tcli/x/1"
+   },
+   "2": {
+    "id": 2,
+    "kind": "flow",
+    "method": "GET",
+    "note": "cerrado",
+    "rev": 7,
+    "service": "tcli",
+    "state": "closed",
+    "status": null,
+    "ts": 1700000002.0,
+    "url": "/tcli/x/2"
+   },
+   "3": {
+    "id": 3,
+    "kind": "http",
+    "method": "GET",
+    "req_headers": [
+     [
+      "Host",
+      "x"
+     ]
+    ],
+    "rev": 4,
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000003.0,
+    "url": "/tcli/x/3"
+   }
+  },
+  {},
+  [
+   {
+    "id": 2,
+    "kind": "flow",
+    "method": "GET",
+    "note": "cerrado",
+    "rev": 7,
+    "service": "tcli",
+    "state": "closed",
+    "status": null,
+    "ts": 1700000002.0,
+    "url": "/tcli/x/2"
+   },
+   {
+    "id": 3,
+    "kind": "http",
+    "method": "GET",
+    "req_headers": [
+     [
+      "Host",
+      "x"
+     ]
+    ],
+    "rev": 4,
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000003.0,
+    "url": "/tcli/x/3"
+   }
+  ],
+  [
+   {
+    "id": 1,
+    "kind": "http",
+    "method": "GET",
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000001.0,
+    "url": "/tcli/x/1"
+   },
+   {
+    "id": 2,
+    "kind": "flow",
+    "method": "GET",
+    "note": "cerrado",
+    "rev": 7,
+    "service": "tcli",
+    "state": "closed",
+    "status": null,
+    "ts": 1700000002.0,
+    "url": "/tcli/x/2"
+   },
+   {
+    "id": 3,
+    "kind": "http",
+    "method": "GET",
+    "req_headers": [
+     [
+      "Host",
+      "x"
+     ]
+    ],
+    "rev": 4,
+    "service": "tcli",
+    "state": "done",
+    "status": 200,
+    "ts": 1700000003.0,
+    "url": "/tcli/x/3"
+   }
+  ],
+  null,
+  2,
+  {
+   "last_pushed_id": 2,
+   "purged_unacked_total": 0
+  },
+  null,
+  0,
+  0,
+  {
+   "last_pushed_id": 2,
+   "purged_unacked_total": 0
+  }
+ ]
+}

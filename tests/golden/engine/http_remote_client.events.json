@@ -1,0 +1,89 @@
+{
+ "events": [
+  {
+   "_t_req_end": 1700000000.002,
+   "dst": "10.0.0.5:9902",
+   "dur": 20.5,
+   "flow": 1,
+   "host": "127.0.0.1:9902",
+   "id": 1,
+   "kind": "http",
+   "method": "GET",
+   "port": 9902,
+   "proto": "HTTP/1.1",
+   "req_body": {
+    "ctype": "",
+    "data": "",
+    "enc_kind": "text",
+    "encoding": null,
+    "shown": 0,
+    "size": 0,
+    "truncated": false
+   },
+   "req_headers": [
+    [
+     "Host",
+     "127.0.0.1:9902"
+    ]
+   ],
+   "req_size": 0,
+   "reqn": 1,
+   "res_body": {
+    "ctype": "application/json",
+    "data": "{\"error\":\"boom\"}",
+    "enc_kind": "text",
+    "encoding": null,
+    "shown": 16,
+    "size": 16,
+    "truncated": false
+   },
+   "res_headers": [
+    [
+     "Content-Type",
+     "application/json"
+    ],
+    [
+     "Content-Length",
+     "16"
+    ]
+   ],
+   "res_size": 16,
+   "service": "tcli",
+   "src": "10.0.0.77:52001",
+   "src_proc": null,
+   "src_remote": true,
+   "state": "done",
+   "status": 500,
+   "status_text": "Internal Server Error",
+   "te": 1700000000.0225,
+   "trace": null,
+   "ts": 1700000000.002,
+   "ttfb": 20.5,
+   "url": "/tcli/remote"
+  }
+ ],
+ "flows_open": 0,
+ "publications": [
+  [
+   1,
+   "pending"
+  ],
+  [
+   1,
+   "done"
+  ]
+ ],
+ "stats": {
+  "errors": 0,
+  "gaps": 0,
+  "matched": 8,
+  "packets": 8
+ },
+ "svc_stats": {
+  "tcli": [
+   51,
+   106,
+   1
+  ]
+ }
+}

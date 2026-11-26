@@ -1,0 +1,67 @@
+{
+ "corridas": [
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "text",
+     "payload_hex": "756e6f20646f732074726573",
+     "size": 12,
+     "ts": 0.25
+    }
+   ],
+   "modo": "golpe",
+   "sizes": 18
+  },
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "text",
+     "payload_hex": "756e6f20646f732074726573",
+     "size": 12,
+     "ts": 17.25
+    }
+   ],
+   "modo": "byte_a_byte",
+   "sizes": 1
+  },
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "text",
+     "payload_hex": "756e6f20646f732074726573",
+     "size": 12,
+     "ts": 2.25
+    }
+   ],
+   "modo": "aleatorio_a",
+   "sizes": [
+    1,
+    5,
+    12
+   ]
+  },
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "text",
+     "payload_hex": "756e6f20646f732074726573",
+     "size": 12,
+     "ts": 1.25
+    }
+   ],
+   "modo": "aleatorio_b",
+   "sizes": [
+    5,
+    13
+   ]
+  }
+ ],
+ "deflate": false,
+ "entrada_hex": "0104756e6f200004646f7320800474726573",
+ "max_body": 262144,
+ "nombre": "fragmentado_texto"
+}

@@ -1,0 +1,134 @@
+/*
+ * Cabecera del ObjectPage (título + estado en vivo + KPIs) y barras de herramientas de sección.
+ * Patrón KPI: Label arriba, valor (ObjectNumber / ObjectStatus) en medio, subtexto muted debajo.
+ */
+
+/* ---- título + estado en vivo ---- */
+.monitorTitleRow {
+	min-height: 2.5rem;
+}
+
+.monitorTitleRow .sapMTitle {
+	font-size: 1.75rem;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+}
+
+/* barra de título al mismo blanco que KPIs y el resto de la cabecera */
+.sapUxAPObjectPageLayout .sapFDynamicPageTitle {
+	background: var(--sapObjectHeader_Background, #fff);
+}
+
+.sapUxAPObjectPageLayout .sapFDynamicPageHeader,
+.sapUxAPObjectPageLayout .sapFDynamicPageHeaderWrapper,
+.sapUxAPObjectPageLayout .sapUxAPObjectPageHeaderContent {
+	background: var(--sapObjectHeader_Background, #fff);
+}
+
+.sapUxAPObjectPageLayout .sapFDynamicPageTitleWrapper,
+.sapUxAPObjectPageLayout .sapFDynamicPageTitle .sapFDynamicPageTitleMain {
+	background: transparent;
+}
+
+/* ---- fila de KPIs (estética cabecera de objeto SAP B1 Web Client) ----
+ * Etiqueta pequeña y gris, valor a 14px en peso normal (el color lo da el estado),
+ * subtexto discreto. Sin separadores ni negritas: la elegancia viene de la sobriedad. */
+.monitorKpiRow {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	row-gap: 0.75rem;
+	column-gap: 2.5rem;
+	width: 100%;
+}
+
+.monitorKpi {
+	box-sizing: border-box;
+	min-width: 6rem;
+}
+
+.monitorKpi .sapMLabel {
+	display: block;
+	font-size: var(--sapFontSmallSize, 0.75rem);
+	font-weight: 400;
+	line-height: 1rem;
+	color: var(--sapContent_LabelColor, #556b82);
+	margin-bottom: 0.125rem;
+}
+
+/* valor principal */
+.monitorKpiValue {
+	display: block;
+	line-height: 1.25rem;
+	min-height: 1.25rem;
+}
+
+.monitorKpi .sapMObjectNumber {
+	display: block;
+}
+
+.monitorKpi .sapMObjectNumberText,
+.monitorKpi .sapMObjectNumberUnit {
+	font-family: var(--sapFontFamily, "72", "72full", Arial, sans-serif);
+	font-size: var(--sapFontSize, 0.875rem);
+	font-weight: 400;
+	line-height: 1.25rem;
+	height: auto;
+	vertical-align: baseline;
+	overflow: visible;
+}
+
+.monitorKpi .sapMObjectNumberUnit {
+	padding-left: 0.25rem;
+}
+
+.monitorKpiStatus.sapMObjStatus {
+	font-size: var(--sapFontSize, 0.875rem);
+	font-weight: 400;
+	line-height: 1.25rem;
+	white-space: nowrap;
+}
+
+.monitorKpiStatus .sapMObjStatusText,
+.monitorKpiStatus .sapMObjStatusIcon {
+	font-weight: 400;
+}
+
+.monitorKpiStatus .sapMObjStatusIcon {
+	font-size: 0.75rem;
+	margin-right: 0.25rem;
+}
+
+.monitorKpiSub.sapMText {
+	display: block;
+	margin-top: 0;
+	font-size: var(--sapFontSmallSize, 0.75rem);
+	line-height: 1rem;
+	color: var(--sapContent_LabelColor, #556b82);
+	max-width: 14rem;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* ---- Barras de herramientas de sección ---- */
+.monitorVizToolbar.sapMTB {
+	padding-left: 0;
+	background: transparent;
+	border-bottom: 0;
+}
+
+.monitorVizSub.sapMText {
+	color: var(--sapContent_LabelColor, #556b82);
+	font-size: 0.75rem;
+	white-space: normal;
+}
+
+@media (max-width: 1400px) {
+	.monitorKpiRow {
+		column-gap: 1.75rem;
+	}
+	.monitorKpiSub.sapMText {
+		max-width: 11rem;
+	}
+}

@@ -1,0 +1,50 @@
+{
+ "events": [
+  {
+   "dst": "10.0.0.5:4433",
+   "dur": 14.0,
+   "flow": 1,
+   "id": 1,
+   "kind": "flow",
+   "method": "CONNECT",
+   "note": "Encrypted leg browser -> gate (4433). The clear content appears as HTTP rows on the target service (tcli, auth, noti...), which is the next hop.",
+   "port": 4433,
+   "proto": "TLS",
+   "req_size": 404,
+   "res_size": 1205,
+   "service": "gate",
+   "sni": "win-set2r2u2763.example.test",
+   "src": "10.0.0.77:52010",
+   "src_proc": null,
+   "src_remote": true,
+   "state": "closed",
+   "te": 1700000000.0145,
+   "ts": 1700000000.0005,
+   "url": "win-set2r2u2763.example.test"
+  }
+ ],
+ "flows_open": 0,
+ "publications": [
+  [
+   1,
+   "open"
+  ],
+  [
+   1,
+   "closed"
+  ]
+ ],
+ "stats": {
+  "errors": 0,
+  "gaps": 0,
+  "matched": 10,
+  "packets": 10
+ },
+ "svc_stats": {
+  "gate": [
+   404,
+   1205,
+   0
+  ]
+ }
+}

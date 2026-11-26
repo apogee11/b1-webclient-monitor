@@ -1,0 +1,65 @@
+{
+ "corridas": [
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "text",
+     "payload_hex": "7879",
+     "size": 2,
+     "ts": 0.25
+    }
+   ],
+   "modo": "golpe",
+   "sizes": 6
+  },
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "text",
+     "payload_hex": "7879",
+     "size": 2,
+     "ts": 5.25
+    }
+   ],
+   "modo": "byte_a_byte",
+   "sizes": 1
+  },
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "text",
+     "payload_hex": "7879",
+     "size": 2,
+     "ts": 1.25
+    }
+   ],
+   "modo": "aleatorio_a",
+   "sizes": [
+    2,
+    4
+   ]
+  },
+  {
+   "mensajes": [
+    {
+     "note": null,
+     "op": "text",
+     "payload_hex": "7879",
+     "size": 2,
+     "ts": 0.25
+    }
+   ],
+   "modo": "aleatorio_b",
+   "sizes": [
+    6
+   ]
+  }
+ ],
+ "deflate": false,
+ "entrada_hex": "010178c00179",
+ "max_body": 262144,
+ "nombre": "cont_con_rsv1_se_ignora"
+}

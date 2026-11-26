@@ -1,0 +1,24 @@
+{
+ "interval": 5.0,
+ "t": 1700000300.0,
+ "targets": [
+  {
+   "host": null,
+   "k": "tcli:9902@local",
+   "label": "tcli (local)",
+   "port": 9902,
+   "since": 1700000000.5,
+   "svc": "tcli",
+   "up": true
+  },
+  {
+   "host": "10.0.0.9",
+   "k": "sld:40000@10.0.0.9",
+   "label": "sld (10.0.0.9)",
+   "port": 40000,
+   "since": 1700000250.0,
+   "svc": "sld",
+   "up": false
+  }
+ ]
+}
