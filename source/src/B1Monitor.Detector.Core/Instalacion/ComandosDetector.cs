@@ -209,6 +209,10 @@ public sealed partial class ComandosDetector(EntornoComando entorno)
             yield return Hallazgo.Error("instalacion", $"The detector is already installed ({r.NombreServicio}). " +
                 $"Run {ScriptDesinstalar} first. It keeps the data unless you ask it to delete it.");
         }
+        foreach (var h in ValidadorRespuestas.CarpetasAjenas(r))
+        {
+            yield return h;
+        }
         foreach (var (campo, ruta) in new[] { ("general.ruta_instalacion", r.RutaInstalacion), ("general.ruta_datos", r.RutaDatos), ("general.ruta_logs", r.RutaLogs) })
         {
             if (ValidadorRespuestas.CarpetaAbsolutaValida(ruta) && !entorno.Fs.PuedeEscribir(ruta))

@@ -52,7 +52,7 @@ public class InstalacionBackendConDoblesTests
         e.Servicios.Instalar(new ServicioSpec(e.R.NombreServicio, "x", @"C:\x.exe", "", "LocalSystem"));
         Assert.Equal(1, await e.Ejecutar("validar", "--json"));
         var msg = Eventos(e).Single(x => x.GetProperty("paso").GetString() == "instalacion").GetProperty("mensaje").GetString()!;
-        Assert.Contains("seidor-sbo-webclient-monitor-backend-uninstall.ps1", msg);
+        Assert.Contains("seidor-sbo-webclient-monitor-central-server-uninstall.ps1", msg);
     }
 
     [Fact]

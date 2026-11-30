@@ -117,6 +117,17 @@ public class ContratoExeScriptTests
     }
 
     [Fact]
+    public void La_accion_del_boton_Install_no_es_un_cierre_y_ve_las_variables_del_script()
+    {
+        // Regresión: con GetNewClosure el botón Install del servidor central pasaba la clave de alta vacía.
+        var acciones = Scripts.SelectMany(s => System.Text.RegularExpressions.Regex
+            .Matches(File.ReadAllText(s).ReplaceLineEndings("\n"), @"Invoke-InstalacionAsistente -Accion \{[\s\S]*?\n    \}[^\n]*")
+            .Select(m => m.Value)).ToList();
+        Assert.Equal(2, acciones.Count);
+        Assert.All(acciones, a => Assert.DoesNotContain("GetNewClosure", a));
+    }
+
+    [Fact]
     public void Las_lineas_del_registro_salen_en_ingles()
     {
         var (codigo, salida, errores) = PowerShellEjecutor.Ejecutar($$"""

@@ -55,7 +55,7 @@ function Invoke-DesinstalacionDetector {
             foreach ($e in @('app', 'runtime', 'branding', 'comun.ps1', $script:IniInstalado) + $script:ScriptsPropios) {
                 Remove-Item -LiteralPath (Join-Path $rutaInst $e) -Recurse -Force -ErrorAction SilentlyContinue
             }
-            Remove-Item -LiteralPath $rutaInst -Force -ErrorAction SilentlyContinue
+            Remove-CarpetaVacia $rutaInst
             Remove-PadresVaciosSeidor $rutaInst
             & $Pinta ([pscustomobject]@{ paso = 'archivos'; estado = 'ok'; mensaje = 'Files removed. Other files in the folder were left alone.' })
         }
@@ -92,9 +92,12 @@ function Show-VentanaDesinstalador {
         $script:borrar.Enabled = $false
         $script:v.BotonCerrar.Enabled = $false
         $script:Instalando = $true
-        $codigo = Invoke-DesinstalacionDetector -Ini $script:IniVentana -Purgar $script:borrar.Checked -Pinta { param($e) Add-EventoRegistro $script:v $e }
-        $script:Instalando = $false
-        $script:v.BotonCerrar.Enabled = $true
+        $codigo = 2
+        try {
+            $codigo = Invoke-DesinstalacionDetector -Ini $script:IniVentana -Purgar $script:borrar.Checked -Pinta { param($e) Add-EventoRegistro $script:v $e }
+        }
+        catch { Add-RegistroVentana $script:v "[error] $($_.Exception.Message)" }
+        finally { $script:Instalando = $false; $script:v.BotonCerrar.Enabled = $true }
         $script:v.Aviso.Text = if ($codigo -eq 0) { 'Uninstalled.' } else { 'Uninstall did not finish. See the log.' }
     })
     $script:VentanaActiva = $true

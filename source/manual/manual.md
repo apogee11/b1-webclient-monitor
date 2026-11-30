@@ -2,7 +2,7 @@
 
 Run every command in **Windows PowerShell 5.1 as administrator**. The installers open a window, so use a desktop or RDP session.
 
-# 1. Architecture and requirements
+# 1. Architecture
 
 <figure>
 <svg viewBox="0 0 760 290" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:175mm;font-family:Segoe UI,Arial,sans-serif" role="img" aria-label="Architecture: each SAP server runs its own detector. All detectors send data over HTTPS to the one central server.">
@@ -57,21 +57,6 @@ The central server can be a separate machine or one of the SAP servers.
 
 </div>
 
-**Requirements**
-
-- Windows Server 2019 or later (x64), administrator rights, a desktop or RDP session.
-- Git, to clone the repository.
-- Nothing else. The repository holds a ready-made build, so you need no .NET SDK, no Node.js and no internet access on the servers.
-- No SQL Server and no SAP user.
-
-**Get the code.** Clone into a short path such as `C:\src`.
-
-```powershell
-cd C:\src
-git clone https://github.com/apogee11/b1-webclient-monitor.git
-cd b1-webclient-monitor
-```
-
 ## The two folders
 
 Each installer asks for two folders. Choose them with care.
@@ -88,12 +73,12 @@ The central server keeps history for **30 days** and up to **1024 MB** by defaul
 **[On the central server]** In the repository folder:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\installer\seidor-sbo-webclient-monitor-backend.ps1
+.\installer\seidor-sbo-webclient-monitor-central-server.ps1
 ```
 
 The installer opens a three-step wizard: **Settings**, **Installing**, **Result**.
 
-<figure><img src="img-en/central-installer.png" alt="Central server installer, settings step" style="max-width:50%"><img src="img-en/central-installed.png" alt="Central server installer, result step" style="max-width:50%;margin-top:3mm"><figcaption>Central server installer: the settings (top) and the result (bottom).</figcaption></figure>
+<figure><img src="img-en/central-installer.png" alt="Central server: settings" style="max-width:72%"><figcaption>Central server: settings.</figcaption></figure>
 
 | Field | What to enter |
 |---|---|
@@ -101,23 +86,24 @@ The installer opens a three-step wizard: **Settings**, **Installing**, **Result*
 | **HTTPS port** | Keep 8899 unless another program uses it. |
 | **Install folder** | Program files. See section 1. |
 | **Data folder** | History and logs. Choose a disk with free space. |
-| **Certificate** | **self-signed** (default), or **my own (.pfx)**. For your own, enter the **.pfx file** and its **.pfx password**. |
 
-Problems show in red under the field, and **Install** stays disabled until they are fixed. Click **Install**. It takes about 20 seconds. When it finishes, click **Next**. The result step says whether the install worked. Click **Copy** to copy the address (for example `SERVER:8899`): you paste it into each detector installer. Then click **Close**. If the install failed, the result step shows why; click **Back** to try again.
+The installer creates a self-signed certificate; there is nothing to choose. Problems show in red under the field, and **Install** stays disabled until they are fixed. Click **Install**. It takes about 20 seconds. When it finishes, click **Next**. The result step says whether the install worked. Click **Copy** to copy the address (for example `SERVER:8899`): you paste it into each detector installer. Then click **Close**. If the install failed, the result step shows why; click **Back** to try again.
+
+<figure><img src="img-en/central-installed.png" alt="Central server: result" style="max-width:72%"><figcaption>Central server: result.</figcaption></figure>
 
 # 3. Install the detector on each SAP server
 
-**[On each SAP server]** Clone the repository there too (section 1). Then, in the repository folder:
+**[On each SAP server]** In the repository folder:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\installer\seidor-sbo-webclient-monitor-services.ps1
+.\installer\seidor-sbo-webclient-monitor-services.ps1
 ```
 
 The installer opens a four-step wizard: **Connection**, **Folders and services**, **Installing**, **Result**.
 
-<figure><img src="img-en/detector-installer.png" alt="Detector installer, connection step" style="max-width:50%"><img src="img-en/detector-services.png" alt="Detector installer, folders and services step" style="max-width:50%;margin-top:3mm"><img src="img-en/detector-installed.png" alt="Detector installer, result step" style="max-width:50%;margin-top:3mm"><figcaption>Detector installer: connection, services and result.</figcaption></figure>
-
 **Step 1, Connection.**
+
+<figure><img src="img-en/detector-installer.png" alt="Detector: connection" style="max-width:72%"><figcaption>Detector: connection.</figcaption></figure>
 
 | Field | What to enter |
 |---|---|
@@ -128,6 +114,8 @@ Click **Test connection**. The result appears under the button. **Next** is enab
 
 **Step 2, Folders and services.**
 
+<figure><img src="img-en/detector-services.png" alt="Detector: folders and services" style="max-width:72%"><figcaption>Detector: folders and services.</figcaption></figure>
+
 | Field | What to enter |
 |---|---|
 | **Web Client logs folder** | Fine as it is, unless the Web Client is installed elsewhere. |
@@ -136,12 +124,14 @@ Click **Test connection**. The result appears under the button. **Next** is enab
 
 The grid lists the SAP services with their ports, and the Service Layer nodes found on this machine. The **Check** column says whether something is listening on each port. Untick the services that do not run on this server: a ticked service that is not running is reported as down. Click **Install**, then **Next** to see the result.
 
+<figure><img src="img-en/detector-installed.png" alt="Detector: result" style="max-width:72%"><figcaption>Detector: result.</figcaption></figure>
+
 # 4. Verify
 
 From the repository folder on each machine:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\installer\verify-install.ps1
+.\installer\verify-install.ps1
 ```
 
 The last line must read `RESULT: PASSED`. On a SAP server it also checks the connection to the central server. A warning about "No sniffer" is normal.
@@ -158,7 +148,7 @@ Run each uninstaller from its **install folder**. It opens a window. Click **Uni
 
 ```powershell
 cd "C:\Program Files\Seidor\B1WebClientMonitor\Detector"
-powershell -ExecutionPolicy Bypass -File .\seidor-sbo-webclient-monitor-services-uninstall.ps1
+.\seidor-sbo-webclient-monitor-services-uninstall.ps1
 ```
 
 <figure><div style="display:flex;gap:3mm;justify-content:center;align-items:flex-start"><img src="img-en/detector-uninstall.png" alt="Detector uninstall window" style="width:49%"><img src="img-en/central-uninstall.png" alt="Central server uninstall window" style="width:49%"></div><figcaption>Uninstall windows: detector (left) and central server (right).</figcaption></figure>
@@ -167,7 +157,7 @@ powershell -ExecutionPolicy Bypass -File .\seidor-sbo-webclient-monitor-services
 
 ```powershell
 cd "C:\Program Files\Seidor\B1WebClientMonitor\ServidorCentral"
-powershell -ExecutionPolicy Bypass -File .\seidor-sbo-webclient-monitor-backend-uninstall.ps1
+.\seidor-sbo-webclient-monitor-central-server-uninstall.ps1
 ```
 
 If you chose other folders during install, run the script from the install folder you chose.

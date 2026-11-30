@@ -8,7 +8,7 @@
         0  all good (WARN does not fail)        1  some check failed        2  nothing to verify / invalid arguments
     Reads the respuestas-instalacion.ini each installer left (paths, ports, service name) and checks:
       Backend : scheduled task running (and its dotnet.exe process), port listening, GET /api/status, /api/version, UI at / (dist), /api/docs,
-                served certificate fingerprint, and (with -EsperarDetector) that at least one detector shows as 'up' sending events.
+                served certificate fingerprint.
       Detector: scheduled task running (and its dotnet.exe process), local API /api/health, the assembly 'status' (push to
                 backend: last successful send), no drops, and the MODE: in log mode (default) the task runs as
                 LOCAL SERVICE (not SYSTEM or administrator), opens no raw sockets (/api/status: sniffer=false, no sockets) and follows the

@@ -44,7 +44,7 @@ public sealed record RutasBackend(string Instalacion, string Datos, string Logs)
 public sealed partial class ComandosBackend(EntornoBackend entorno)
 {
     public const string NombreMostrado = "Seidor B1 Web Client Monitor – Servidor central";
-    public const string ScriptDesinstalar = "seidor-sbo-webclient-monitor-backend-uninstall.ps1";
+    public const string ScriptDesinstalar = "seidor-sbo-webclient-monitor-central-server-uninstall.ps1";
     public const long TopeBdPorDefectoMb = Settings.MaxDbMbDefecto; // 1 GB (ADR 0006); antes 20000
 
     public async Task<int> EjecutarAsync(IReadOnlyList<string> args, CancellationToken ct = default)
@@ -153,6 +153,10 @@ public sealed partial class ComandosBackend(EntornoBackend entorno)
         if (ValidadorRespuestas.CarpetaAbsolutaValida(r.RutaInstalacion) && !entorno.Fs.PuedeEscribir(r.RutaInstalacion))
         {
             Emitir(Hallazgo.Error("general.ruta_instalacion", $"Cannot write to {r.RutaInstalacion}."));
+        }
+        foreach (var h in ValidadorRespuestas.CarpetasAjenas(r))
+        {
+            Emitir(h);
         }
         if (comprobarPfx && r.ServidorCertificado == Respuestas.Pfx && r.ServidorRutaPfx.Length > 0)
         {

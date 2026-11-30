@@ -211,7 +211,7 @@ function Invoke-InstalacionDetector {
             foreach ($e in ($script:ElementosPaquete + @($script:ScriptDesinstalar, $script:IniInstalado))) {
                 Remove-Item -LiteralPath (Join-Path $rutaInst $e) -Recurse -Force -ErrorAction SilentlyContinue
             }
-            Remove-Item -LiteralPath $rutaInst -Force -ErrorAction SilentlyContinue
+            Remove-CarpetaVacia $rutaInst
         }
         return 2
     }
@@ -243,7 +243,16 @@ function Invoke-ModoSilencioso {
     $temp = New-DirectorioTemporalMonitor
     try {
         $ini = Join-Path $temp 'respuestas.ini'
-        $inicial = Get-RespuestaInicial -Ruta $Respuestas
+        $origen = $Respuestas
+        $previa = $null
+        if ($Reinstalar) {
+            $previa = Get-CarpetaInstalada (Get-RespuestaInicial -Ruta $Respuestas).Valores.general.nombre_servicio
+            if (-not $origen -and $previa -and (Test-Path -LiteralPath (Join-Path $previa $script:IniInstalado))) { $origen = Join-Path $previa $script:IniInstalado }
+        }
+        $inicial = Get-RespuestaInicial -Ruta $origen
+        if ($Nombre) { $inicial.Valores.general.nombre = $Nombre }
+        # el ini instalado no guarda la clave de alta
+        if ($Reinstalar -and -not $inicial.Valores.backend.codigo) { $inicial.Valores.backend.codigo = $(if ($ClaveAlta) { $ClaveAlta } else { $script:ClaveAltaPorDefecto }) }
         $texto = $Cadena
         if (-not $texto -and $ArchivoCadena) {
             if (-not (Test-Path -LiteralPath $ArchivoCadena)) { Write-EventoPaso ([pscustomobject]@{ paso = 'cadena'; estado = 'error'; mensaje = "-ArchivoCadena file not found: $ArchivoCadena" }); return 1 }
@@ -273,7 +282,15 @@ function Invoke-ModoSilencioso {
             $inicial.Valores.backend.huella = [string]$ev.huella; $inicial.Valores.backend.codigo = [string]$ev.codigo
         }
         if ($Reinstalar) {
-            $rc = Invoke-ReinstalarPrevio -Valores $inicial.Valores
+            if (-not $inicial.Valores.backend.host) {
+                Write-EventoPaso ([pscustomobject]@{ paso = 'reinstalar'; estado = 'error'; mensaje = 'No central server address: pass -Backend. Nothing was changed.' })
+                return 1
+            }
+            Write-IniMonitor -Ruta $ini -Secciones (ConvertTo-SeccionesIni $inicial)
+            if (-not (Test-AntesDeReinstalar -Exe $script:Exe -Ini $ini)) { return 1 }
+            $antes = (Get-RespuestaInicial -Ruta $origen).Valores
+            if ($previa) { $antes.general.ruta_instalacion = $previa }
+            $rc = Invoke-ReinstalarPrevio -Valores $antes
             if ($rc -ne 0) { return $rc }
         }
         Write-IniMonitor -Ruta $ini -Secciones (ConvertTo-SeccionesIni $inicial)
@@ -298,7 +315,7 @@ function Get-SeleccionVentana {
 
 function Write-RespuestasVentana {
     $c = $script:c
-    $s = Get-ValoresPorDefecto
+    $s = (Get-RespuestaInicial -Ruta $Respuestas).Valores
     $s.general.nombre = $c.nombre.Text.Trim()
     $s.general.ruta_instalacion = $c.inst.Text.Trim(); $s.general.ruta_datos = $c.datos.Text.Trim()
     $s.general.api_puerto = $c.api.Text.Trim(); $s.general.ruta_logs_webclient = $c.web.Text.Trim()
@@ -343,6 +360,13 @@ function Invoke-ValidacionVentana {
     }
     else {
         $erroresGrid = @($r.Sueltos | Where-Object { $_.estado -eq 'error' }).Count
+        $marcadas = @($script:grid.Rows | Where-Object { $_.Cells['usar'].Value -eq $true })
+        foreach ($fila in @($marcadas | Where-Object { -not ([string]$_.Cells['puerto'].Value).Trim() })) {
+            $fila.Cells['estado'].Value = 'Enter a port or untick the service.'
+            $fila.Cells['estado'].Style.ForeColor = Get-ColorNivel $script:tema 'error'
+            $erroresGrid++
+        }
+        if ($marcadas.Count -eq 0) { $erroresGrid++; $script:v.Aviso.Text = 'Tick at least one service.' }
         $correcto = ($res.Codigo -ne 1 -and $r.Errores -eq 0 -and $erroresGrid -eq 0)
     }
     $script:v.BotonPrincipal.Enabled = $correcto
@@ -359,6 +383,7 @@ function Reset-ConexionVentana {
 # "Test connection": lee la huella del certificado (confianza en el primer uso: apreton TLS, no envia datos) y comprueba con
 # "probar-backend" que el servidor responde y acepta la clave. El resultado se ve debajo del boton.
 function Invoke-ProbarDesdeVentana {
+    if (-not $script:btnProbar.Enabled) { return }
     $et = $script:resultadoPrueba
     $direccion = ConvertFrom-DireccionBackend $script:c.direccion.Text
     Reset-ConexionVentana
@@ -400,7 +425,9 @@ function Invoke-InstalarDesdeVentana {
     # se vuelve a validar con lo que hay ahora: pudo cambiar un campo despues de la ultima validacion
     $script:v.BotonPrincipal.Enabled = $false
     if (-not (Invoke-ValidacionVentana)) { return }
+    if ($script:v.Form.DialogResult -eq 'Cancel') { return }   # cerro la ventana mientras se comprobaba
     $ruta = Write-RespuestasVentana
+    # sin GetNewClosure: un cierre no veria $ClaveAlta ni $script:ClaveAltaPorDefecto (la clave llegaba vacia)
     Invoke-InstalacionAsistente -Accion {
         param($pinta)
         $codigo = Invoke-InstalacionDetector -Ini $ruta -Pinta $pinta
@@ -409,7 +436,7 @@ function Invoke-InstalarDesdeVentana {
         }
         return @{ Correcto = $false; Titulo = 'Installation failed'
             Detalle = $(if ($codigo -eq 1) { 'Nothing was installed.' } else { 'The install was undone.' }) + ' Press Back to fix the settings and try again.' }
-    }.GetNewClosure()
+    }
 }
 
 function Show-VentanaInstalador {
@@ -537,7 +564,8 @@ function Show-VentanaInstalador {
             Save-CapturaVentana $v $Captura
             return 0
         }
-        $v.Form.Add_Shown({ [void](Invoke-ValidacionVentana) })
+        # el primer arranque del runtime tarda unos segundos: que se vea que esta comprobando
+        $v.Form.Add_Shown({ $script:v.Aviso.Text = 'Checking...'; [void](Invoke-ValidacionVentana) })
         [void]$v.Form.ShowDialog()
         return 0
     }
@@ -556,5 +584,5 @@ if (-not (Test-Path -LiteralPath $script:Exe)) {
     exit 2
 }
 $script:ProbarFallo = $false
-if ($Silencioso -or $Backend -or $Cadena -or $ArchivoCadena) { exit (Invoke-ModoSilencioso) }
+if ($Silencioso -or $Reinstalar -or $Backend -or $Cadena -or $ArchivoCadena) { exit (Invoke-ModoSilencioso) }
 exit (Show-VentanaInstalador)

@@ -107,8 +107,12 @@ function Invoke-ExeMonitor {
     $psi.StandardErrorEncoding = [System.Text.Encoding]::UTF8
     $p = [System.Diagnostics.Process]::Start($psi)
     try {
-        if ($PSBoundParameters.ContainsKey('Entrada')) { $p.StandardInput.WriteLine($Entrada) }
-        $p.StandardInput.Close()
+        # bytes UTF-8 directos: el StreamWriter de PowerShell 5.1 usa la pagina de la consola y estropea n con tilde, euro...
+        if ($PSBoundParameters.ContainsKey('Entrada')) {
+            $bytes = (New-Object System.Text.UTF8Encoding $false).GetBytes($Entrada + "`n")
+            $p.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+        }
+        $p.StandardInput.BaseStream.Close()
         $errores = $p.StandardError.ReadToEndAsync()
         $eventos = New-Object System.Collections.ArrayList
         while ($true) {
@@ -196,8 +200,7 @@ function Get-LanzadorApp {
 # ¿Existe la tarea programada del producto? (los "servicios" del producto son tareas del Programador de tareas.)
 function Test-TareaProgramada {
     param([Parameter(Mandatory)][string]$Nombre)
-    $null = & schtasks.exe /Query /TN $Nombre 2>&1
-    return ($LASTEXITCODE -eq 0)
+    return ((Get-EstadoTarea $Nombre) -ne 'NoExiste')
 }
 
 # Estado de la tarea: 'NoExiste', 'Ejecutando' u 'Otro' (lista, deshabilitada...). Independiente del idioma de Windows.
@@ -211,6 +214,36 @@ function Get-EstadoTarea {
         return 'Otro'
     }
     catch { return 'NoExiste' }
+}
+
+# Carpeta de instalacion de la tarea ya registrada (su accion es <carpeta>\runtime\dotnet.exe), o $null.
+function Get-CarpetaInstalada {
+    param([Parameter(Mandatory)][string]$Nombre)
+    try {
+        $servicio = New-Object -ComObject 'Schedule.Service'
+        $servicio.Connect()
+        $exe = $servicio.GetFolder('\').GetTask($Nombre).Definition.Actions.Item(1).Path.Trim('"')
+        return (Split-Path -Parent (Split-Path -Parent $exe))
+    }
+    catch { return $null }
+}
+
+# Con -Reinstalar: se valida ANTES de quitar la instalacion actual. Se ignoran "ya esta instalado" y los puertos (los usa ella).
+function Test-AntesDeReinstalar {
+    param([string]$Exe, [string]$Ini)
+    $res = Invoke-ExeMonitor -Exe $Exe -Argumentos @('validar', '--respuestas', $Ini, '--json')
+    $errores = @($res.Eventos | Where-Object { $_.estado -eq 'error' -and $_.paso -ne 'instalacion' -and $_.paso -notmatch 'puerto' })
+    foreach ($e in $errores) { Write-EventoPaso $e }
+    if ($errores.Count -gt 0) { Write-EventoPaso ([pscustomobject]@{ paso = 'reinstalar'; estado = 'error'; mensaje = 'Nothing was changed.' }) }
+    return ($errores.Count -eq 0)
+}
+
+# Borra la carpeta solo si esta vacia (Remove-Item sin -Recurse sobre una con contenido pide confirmacion y se queda colgado).
+function Remove-CarpetaVacia {
+    param([string]$Ruta)
+    if (-not $Ruta -or -not (Test-Path -LiteralPath $Ruta)) { return }
+    if (Get-ChildItem -LiteralPath $Ruta -Force | Select-Object -First 1) { return }
+    Remove-Item -LiteralPath $Ruta -Force -ErrorAction SilentlyContinue
 }
 
 # Quita, si estan VACIAS, las carpetas "B1WebClientMonitor" y "Seidor" que quedan por encima de una ruta del producto (la

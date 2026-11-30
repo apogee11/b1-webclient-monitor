@@ -27,7 +27,8 @@ $ErrorActionPreference = 'Stop'
 
 $script:Producto = 'Seidor B1 Web Client Monitor: Central server'
 $script:ExeNombre = 'app\B1Monitor.Backend.dll'      # ensamblado gestionado; se ejecuta con runtime\dotnet.exe
-$script:ScriptsPropios = @('seidor-sbo-webclient-monitor-backend.ps1', 'seidor-sbo-webclient-monitor-backend-uninstall.ps1')
+$script:ScriptsPropios = @('seidor-sbo-webclient-monitor-central-server.ps1', 'seidor-sbo-webclient-monitor-central-server-uninstall.ps1',
+    'seidor-sbo-webclient-monitor-backend.ps1', 'seidor-sbo-webclient-monitor-backend-uninstall.ps1')   # nombres anteriores
 $script:IniInstalado = 'respuestas-instalacion.ini'
 
 # Desinstala con el exe y limpia la carpeta de instalacion (solo lo que puso el instalador). Devuelve el codigo de salida.
@@ -55,7 +56,7 @@ function Invoke-DesinstalacionBackend {
             foreach ($e in @('app', 'runtime', 'branding', 'comun.ps1', $script:IniInstalado) + $script:ScriptsPropios) {
                 Remove-Item -LiteralPath (Join-Path $rutaInst $e) -Recurse -Force -ErrorAction SilentlyContinue
             }
-            Remove-Item -LiteralPath $rutaInst -Force -ErrorAction SilentlyContinue
+            Remove-CarpetaVacia $rutaInst
             Remove-PadresVaciosSeidor $rutaInst
             & $Pinta ([pscustomobject]@{ paso = 'archivos'; estado = 'ok'; mensaje = 'Files removed. Other files in the folder were left alone.' })
         }
@@ -92,9 +93,12 @@ function Show-VentanaDesinstalador {
         $script:borrar.Enabled = $false
         $script:v.BotonCerrar.Enabled = $false
         $script:Instalando = $true
-        $codigo = Invoke-DesinstalacionBackend -Ini $script:IniVentana -Purgar $script:borrar.Checked -Pinta { param($e) Add-EventoRegistro $script:v $e }
-        $script:Instalando = $false
-        $script:v.BotonCerrar.Enabled = $true
+        $codigo = 2
+        try {
+            $codigo = Invoke-DesinstalacionBackend -Ini $script:IniVentana -Purgar $script:borrar.Checked -Pinta { param($e) Add-EventoRegistro $script:v $e }
+        }
+        catch { Add-RegistroVentana $script:v "[error] $($_.Exception.Message)" }
+        finally { $script:Instalando = $false; $script:v.BotonCerrar.Enabled = $true }
         $script:v.Aviso.Text = if ($codigo -eq 0) { 'Uninstalled.' } else { 'Uninstall did not finish. See the log.' }
     })
     $script:VentanaActiva = $true

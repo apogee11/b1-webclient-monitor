@@ -116,8 +116,8 @@ function New-Paquete([string]$Nombre, [string]$App, [string[]]$Scripts, [string]
 
 try {
     New-Item -ItemType Directory -Force $artifacts | Out-Null
-    $zipBackend = New-Paquete 'seidor-sbo-webclient-monitor-backend' $appBackend @(
-        'seidor-sbo-webclient-monitor-backend.ps1', 'seidor-sbo-webclient-monitor-backend-uninstall.ps1') 'seidor-sbo-webclient-monitor-backend.ps1' '-Silencioso'
+    $zipBackend = New-Paquete 'seidor-sbo-webclient-monitor-central-server' $appBackend @(
+        'seidor-sbo-webclient-monitor-central-server.ps1', 'seidor-sbo-webclient-monitor-central-server-uninstall.ps1') 'seidor-sbo-webclient-monitor-central-server.ps1' '-Silencioso'
     $zipServices = New-Paquete 'seidor-sbo-webclient-monitor-services' $appDetector @(
         'seidor-sbo-webclient-monitor-services.ps1', 'seidor-sbo-webclient-monitor-services-uninstall.ps1') 'seidor-sbo-webclient-monitor-services.ps1' '-Backend https://servidor-central:8899'
 

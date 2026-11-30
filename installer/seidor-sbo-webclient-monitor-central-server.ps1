@@ -3,7 +3,7 @@
 .SYNOPSIS
     Installs the central server (Backend) of Seidor B1 Web Client Monitor.
 .DESCRIPTION
-    Unattended install in ONE command:  .\seidor-sbo-webclient-monitor-backend.ps1 -Silencioso   (defaults: port 8899,
+    Unattended install in ONE command:  .\seidor-sbo-webclient-monitor-central-server.ps1 -Silencioso   (defaults: port 8899,
     self-signed certificate, 30-day retention, shared UAT enrollment key). With no parameters it opens a
     step-by-step wizard (settings, install progress, result). It only collects values, writes respuestas.ini and runs B1Monitor.Backend.dll with the
     Microsoft-signed dotnet.exe from the package's private runtime (validar, init, install-service, cadena): all
@@ -14,8 +14,6 @@
     .ini file with initial values (with -Silencioso, the values to use). Missing keys take the default value.
 .PARAMETER Silencioso
     No window: installs from the answers and exits. Exit codes: 0 success, 1 nothing done (validation or already installed), 2 failure (rolled back).
-.PARAMETER ContrasenaPfx
-    Password of the .pfx (SecureString). Only with -Silencioso and a pfx certificate; passed to the assembly on standard input.
 .PARAMETER ClaveAlta
     SHARED enrollment key (XXXX-XXXX-XXXX): fixed, reusable, never expires; detectors present it when they install. Defaults
     to the one defined in comun.ps1 (the same one the detector installer uses). Changing it here means passing the same one
@@ -32,7 +30,6 @@
 param(
     [string]$Respuestas,
     [switch]$Silencioso,
-    [System.Security.SecureString]$ContrasenaPfx,
     [string]$ArchivoCadena,
     [string]$ClaveAlta,
     [string]$Captura,
@@ -44,8 +41,8 @@ $ErrorActionPreference = 'Stop'
 $script:Producto = 'Seidor B1 Web Client Monitor: Central server'
 $script:ExeNombre = 'app\B1Monitor.Backend.dll'      # ensamblado gestionado: se ejecuta con runtime\dotnet.exe (firmado por Microsoft)
 $script:ElementosPaquete = @('app', 'runtime', 'branding', 'comun.ps1')
-$script:ScriptPropio = 'seidor-sbo-webclient-monitor-backend.ps1'
-$script:ScriptDesinstalar = 'seidor-sbo-webclient-monitor-backend-uninstall.ps1'
+$script:ScriptPropio = 'seidor-sbo-webclient-monitor-central-server.ps1'
+$script:ScriptDesinstalar = 'seidor-sbo-webclient-monitor-central-server-uninstall.ps1'
 $script:IniInstalado = 'respuestas-instalacion.ini'
 $script:Exe = Join-Path $PSScriptRoot $script:ExeNombre
 
@@ -78,22 +75,20 @@ function Get-RespuestaInicial {
             }
         }
     }
+    # el certificado es siempre autofirmado: lo que diga el .ini sobre un .pfx se ignora
+    $v.servidor.certificado = 'autofirmado'; $v.servidor.ruta_pfx = ''
     return $v
 }
 
 # Ejecuta la instalacion completa con las respuestas ya escritas en $Ini. Devuelve @{ Codigo; Cadena }.
 function Invoke-InstalacionBackend {
-    param([string]$Ini, [string]$ContrasenaPlano, [scriptblock]$Pinta, [string]$Clave = $script:ClaveAltaPorDefecto)
+    param([string]$Ini, [scriptblock]$Pinta, [string]$Clave = $script:ClaveAltaPorDefecto)
     $r = Read-IniMonitor -Ruta $Ini
     $rutaInst = Get-IniValor $r 'general' 'ruta_instalacion'
     $rutaDatos = Get-IniValor $r 'general' 'ruta_datos'
-    $usaPfx = (Get-IniValor $r 'servidor' 'certificado') -eq 'pfx'
-    $stdin = @{}
-    if ($usaPfx) { $stdin.Entrada = $ContrasenaPlano }
-    $pfxArg = if ($usaPfx) { @('--pfx-stdin') } else { @() }
     $exe = $script:Exe
 
-    $res = Invoke-ExeMonitor -Exe $exe -Argumentos (@('init', '--respuestas', $Ini, '--json') + $pfxArg) @stdin -AlEvento $Pinta
+    $res = Invoke-ExeMonitor -Exe $exe -Argumentos @('init', '--respuestas', $Ini, '--json') -AlEvento $Pinta
     if ($res.Codigo -eq 1) { return [pscustomobject]@{ Codigo = 1; Cadena = $null } }
     $datosPrevios = $false
     try {
@@ -120,7 +115,7 @@ function Invoke-InstalacionBackend {
         foreach ($e in ($script:ElementosPaquete + @($script:ScriptDesinstalar, $script:IniInstalado))) {
             Remove-Item -LiteralPath (Join-Path $rutaInst $e) -Recurse -Force -ErrorAction SilentlyContinue
         }
-        Remove-Item -LiteralPath $rutaInst -Force -ErrorAction SilentlyContinue
+        Remove-CarpetaVacia $rutaInst
         return [pscustomobject]@{ Codigo = 2; Cadena = $null }
     }
 }
@@ -150,15 +145,24 @@ function Invoke-ModoSilencioso {
     $temp = New-DirectorioTemporalMonitor
     try {
         $ini = Join-Path $temp 'respuestas.ini'
-        $valores = Get-RespuestaInicial -Ruta $Respuestas
+        $origen = $Respuestas
+        $previa = $null
         if ($Reinstalar) {
-            $rc = Invoke-ReinstalarPrevio -Valores $valores
+            $previa = Get-CarpetaInstalada (Get-RespuestaInicial -Ruta $Respuestas).general.nombre_servicio
+            if (-not $origen -and $previa -and (Test-Path -LiteralPath (Join-Path $previa $script:IniInstalado))) { $origen = Join-Path $previa $script:IniInstalado }
+        }
+        $valores = Get-RespuestaInicial -Ruta $origen
+        Write-IniMonitor -Ruta $ini -Secciones $valores
+        if ($Reinstalar) {
+            if (-not (Test-AntesDeReinstalar -Exe $script:Exe -Ini $ini)) { return 1 }
+            # la desinstalacion usa la carpeta donde esta instalado, aunque las respuestas nuevas digan otra
+            $antes = Get-RespuestaInicial -Ruta $origen
+            if ($previa) { $antes.general.ruta_instalacion = $previa }
+            $rc = Invoke-ReinstalarPrevio -Valores $antes
             if ($rc -ne 0) { return $rc }
         }
-        Write-IniMonitor -Ruta $ini -Secciones $valores
-        $plano = ConvertTo-TextoPlano $ContrasenaPfx
         $clave = $(if ($ClaveAlta) { $ClaveAlta } else { $script:ClaveAltaPorDefecto })
-        $r = Invoke-InstalacionBackend -Ini $ini -ContrasenaPlano $plano -Clave $clave -Pinta { param($e) Write-EventoPaso $e }
+        $r = Invoke-InstalacionBackend -Ini $ini -Clave $clave -Pinta { param($e) Write-EventoPaso $e }
         if ($r.Cadena) {
             if ($ArchivoCadena) { [System.IO.File]::WriteAllText($ArchivoCadena, $r.Cadena, (New-Object System.Text.UTF8Encoding $false)) }
             $puerto = Get-IniValor (Read-IniMonitor -Ruta $ini) 'servidor' 'puerto'
@@ -173,19 +177,11 @@ function Invoke-ModoSilencioso {
 
 # ---------------------------------------------------------------- ventana (asistente: Settings -> Installing -> Result)
 
-function Update-VisibilidadPfx {
-    $esPfx = ($script:c.cert.SelectedItem -eq 'my own (.pfx)')
-    $script:c.pfx.Tag.Enabled = $esPfx
-    $script:c.clave.Enabled = $esPfx
-}
-
 function Write-RespuestasVentana {
     $c = $script:c
-    $s = Get-ValoresPorDefecto
+    $s = Get-RespuestaInicial -Ruta $Respuestas
     $s.general.ruta_datos = $c.datos.Text.Trim(); $s.general.ruta_instalacion = $c.inst.Text.Trim()
     $s.servidor.puerto = $c.puerto.Text.Trim(); $s.servidor.host_publico = $c.host.Text.Trim()
-    $s.servidor.certificado = $(if ($c.cert.SelectedItem -eq 'my own (.pfx)') { 'pfx' } else { 'autofirmado' })
-    $s.servidor.ruta_pfx = $(if ($c.cert.SelectedItem -eq 'my own (.pfx)') { $c.pfx.Text.Trim() } else { '' })
     # un fichero por llamada: la ventana sigue viva mientras el exe lee el anterior
     $ruta = Join-Path $script:temp "respuestas-$([guid]::NewGuid().ToString('N')).ini"
     Write-IniMonitor -Ruta $ruta -Secciones $s
@@ -197,15 +193,17 @@ function Invoke-ValidacionVentana {
     if ($script:Instalando -or $script:Asistente.Indice -ne 0) { return $false }
     $c = $script:c
     $ruta = Write-RespuestasVentana
-    $argumentos = @('validar', '--respuestas', $ruta, '--json')
-    $extra = @{}
-    if ($c.cert.SelectedItem -eq 'my own (.pfx)') { $argumentos += '--pfx-stdin'; $extra.Entrada = $c.clave.Text }
-    $res = Invoke-ExeMonitor -Exe $script:ExeValidacion -Argumentos $argumentos @extra
+    $res = Invoke-ExeMonitor -Exe $script:ExeValidacion -Argumentos @('validar', '--respuestas', $ruta, '--json')
     if ($script:Instalando -or $script:Asistente.Indice -ne 0) { return $false }
     $r = Update-EstadosValidacion -Eventos $res.Eventos -Etiquetas $script:est -Tema $script:tema
     $otros = @($r.Sueltos | Where-Object { $_.estado -ne 'ok' })
     $script:v.Aviso.Text = if ($otros.Count -gt 0) { ($otros | ForEach-Object { $_.mensaje }) -join ' ' } else { '' }
     $correcto = ($res.Codigo -ne 1 -and $r.Errores -eq 0)
+    if (-not $c.host.Text.Trim()) {
+        $script:est['servidor.host_publico'].Text = 'Required.'
+        $script:est['servidor.host_publico'].ForeColor = Get-ColorNivel $script:tema 'error'
+        $correcto = $false
+    }
     $script:v.BotonPrincipal.Enabled = $correcto
     return $correcto
 }
@@ -214,19 +212,20 @@ function Invoke-InstalarDesdeVentana {
     # se vuelve a validar con lo que hay ahora: pudo cambiar un campo despues de la ultima validacion
     $script:v.BotonPrincipal.Enabled = $false
     if (-not (Invoke-ValidacionVentana)) { return }
+    if ($script:v.Form.DialogResult -eq 'Cancel') { return }   # cerro la ventana mientras se comprobaba
     $ruta = Write-RespuestasVentana
     $direccion = "$($script:c.host.Text.Trim()):$($script:c.puerto.Text.Trim())"
-    $contrasena = $script:c.clave.Text
+    # sin GetNewClosure: un cierre no veria $ClaveAlta ni $script:ClaveAltaPorDefecto (la clave llegaba vacia)
     Invoke-InstalacionAsistente -Accion {
         param($pinta)
-        $r = Invoke-InstalacionBackend -Ini $ruta -ContrasenaPlano $contrasena -Clave $(if ($ClaveAlta) { $ClaveAlta } else { $script:ClaveAltaPorDefecto }) -Pinta $pinta
+        $r = Invoke-InstalacionBackend -Ini $ruta -Clave $(if ($ClaveAlta) { $ClaveAlta } else { $script:ClaveAltaPorDefecto }) -Pinta $pinta
         if ($r.Codigo -eq 0) {
             return @{ Correcto = $true; Titulo = 'Central server installed'; Copiar = $direccion
                 Detalle = "Web UI: https://$direccion/`r`n`r`nNow install the detector on each SAP server. Copy this address and paste it into ""Central server address"":" }
         }
         return @{ Correcto = $false; Titulo = 'Installation failed'
             Detalle = $(if ($r.Codigo -eq 1) { 'Nothing was installed.' } else { 'The install was undone.' }) + ' Press Back to fix the settings and try again.' }
-    }.GetNewClosure()
+    }
 }
 
 function Show-VentanaInstalador {
@@ -248,14 +247,7 @@ function Show-VentanaInstalador {
     $c.datos = New-CampoRuta $ini0.general.ruta_datos
     $est['general.ruta_datos'] = Add-FilaFormulario $tabla 'Data folder (can grow large)' $c.datos.Tag $tema 'Database, settings, certificate and logs.'
     $est['general.ruta_logs'] = New-Object System.Windows.Forms.Label
-    $c.cert = New-Object System.Windows.Forms.ComboBox; $c.cert.DropDownStyle = 'DropDownList'
-    [void]$c.cert.Items.AddRange(@('self-signed', 'my own (.pfx)'))
-    $c.cert.SelectedItem = $(if ($ini0.servidor.certificado -eq 'pfx') { 'my own (.pfx)' } else { 'self-signed' })
-    $est['servidor.certificado'] = Add-FilaFormulario $tabla 'Certificate' $c.cert $tema 'Self-signed: the installer creates it. My own: use a .pfx file.'
-    $c.pfx = New-CampoRuta $ini0.servidor.ruta_pfx -Filtro 'Certificate (*.pfx)|*.pfx'
-    $est['servidor.ruta_pfx'] = Add-FilaFormulario $tabla '.pfx file' $c.pfx.Tag $tema
-    $c.clave = New-Object System.Windows.Forms.TextBox; $c.clave.UseSystemPasswordChar = $true
-    $est['servidor.pfx_contrasena'] = Add-FilaFormulario $tabla '.pfx password' $c.clave $tema
+    foreach ($k in 'servidor.certificado', 'servidor.ruta_pfx') { $est[$k] = New-Object System.Windows.Forms.Label }
 
     $pagina = New-PaginaAsistente $v
     $pagina.Controls.Add($tabla)
@@ -265,8 +257,7 @@ function Show-VentanaInstalador {
     $script:c = $c; $script:est = $est; $script:v = $v; $script:temp = $temp; $script:tema = $tema
 
     $script:Temporizador = New-TemporizadorValidacion -Accion { [void](Invoke-ValidacionVentana) }
-    foreach ($k in 'puerto', 'host', 'clave', 'datos', 'inst', 'pfx') { Register-ValidacionCampo $c[$k] $script:Temporizador }
-    $c.cert.Add_SelectedIndexChanged({ Update-VisibilidadPfx; $script:v.BotonPrincipal.Enabled = $false; $script:Temporizador.Stop(); $script:Temporizador.Start() })
+    foreach ($k in 'puerto', 'host', 'datos', 'inst') { Register-ValidacionCampo $c[$k] $script:Temporizador }
     $v.BotonPrincipal.Add_Click({
         if ($script:Asistente.Indice -eq 0) { Invoke-InstalarDesdeVentana }
         else { Show-PasoAsistente ($script:Asistente.Indice + 1) }
@@ -275,7 +266,6 @@ function Show-VentanaInstalador {
 
     $script:VentanaActiva = $true
     $script:Instalando = $false
-    Update-VisibilidadPfx
     Show-PasoAsistente 0
     try {
         if ($Captura) {
@@ -283,7 +273,8 @@ function Show-VentanaInstalador {
             Save-CapturaVentana $v $Captura
             return 0
         }
-        $v.Form.Add_Shown({ [void](Invoke-ValidacionVentana) })
+        # el primer arranque del runtime tarda unos segundos: que se vea que esta comprobando
+        $v.Form.Add_Shown({ $script:v.Aviso.Text = 'Checking...'; [void](Invoke-ValidacionVentana) })
         [void]$v.Form.ShowDialog()
         return 0
     }
@@ -301,5 +292,5 @@ if (-not (Test-Path -LiteralPath $script:Exe)) {
     Write-Error "$script:Exe not found. Run this script from the unzipped package or from a clone of the repository."
     exit 2
 }
-if ($Silencioso) { exit (Invoke-ModoSilencioso) }
+if ($Silencioso -or $Reinstalar) { exit (Invoke-ModoSilencioso) }
 exit (Show-VentanaInstalador)

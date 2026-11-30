@@ -207,6 +207,32 @@ public static class ValidadorRespuestas
     }
 
     /// <summary>Errores de las tres carpetas del detector (cada una válida y sin solapes entre ellas); lista vacía si todo está bien.</summary>
+    private static readonly string[] MarcasProducto =
+        ["respuestas-instalacion.ini", "comun.ps1", @"runtime\dotnet.exe", "config.json", "runtime_settings.json", "detector.token", "detector.sqlite", "monitor.sqlite"];
+
+    /// <summary>
+    /// Carpetas de instalación o de datos que ya tienen contenido y nada del producto: el instalador les restringe los permisos a
+    /// SYSTEM y Administradores, así que elegir una carpeta ajena (por ejemplo la de SAP) la rompería.
+    /// </summary>
+    public static IEnumerable<Hallazgo> CarpetasAjenas(Respuestas r) =>
+        new[] { ("general.ruta_instalacion", r.RutaInstalacion), ("general.ruta_datos", r.RutaDatos) }
+            // las carpetas propias (…\Seidor\B1WebClientMonitor\…) se admiten aunque quede en ellas algún fichero suelto
+            .Where(c => CarpetaAbsolutaValida(c.Item2) && !c.Item2.Contains(@"\Seidor\B1WebClientMonitor\", StringComparison.OrdinalIgnoreCase)
+                && Directory.Exists(c.Item2) && TieneSoloCosasAjenas(c.Item2))
+            .Select(c => Hallazgo.Error(c.Item1, $"{c.Item2} already contains other files. Choose an empty or new folder."));
+
+    private static bool TieneSoloCosasAjenas(string ruta)
+    {
+        try
+        {
+            return Directory.EnumerateFileSystemEntries(ruta).Any() && !MarcasProducto.Any(m => File.Exists(Path.Combine(ruta, m)));
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return true;
+        }
+    }
+
     public static IReadOnlyList<Hallazgo> ValidarCarpetas(Respuestas r)
     {
         var res = new List<Hallazgo>();

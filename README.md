@@ -10,13 +10,13 @@ The repository includes a ready-made build, so the servers need only Git: no .NE
 
 ```powershell
 # 1. On the central server
-powershell -ExecutionPolicy Bypass -File .\installer\seidor-sbo-webclient-monitor-backend.ps1
+.\installer\seidor-sbo-webclient-monitor-central-server.ps1
 
 # 2. On each SAP server
-powershell -ExecutionPolicy Bypass -File .\installer\seidor-sbo-webclient-monitor-services.ps1
+.\installer\seidor-sbo-webclient-monitor-services.ps1
 
 # 3. On each machine
-powershell -ExecutionPolicy Bypass -File .\installer\verify-install.ps1
+.\installer\verify-install.ps1
 ```
 
 Then open `https://<central server>:8899/`.

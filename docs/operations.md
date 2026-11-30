@@ -25,7 +25,7 @@ In this guide `<inst>` is the install folder (default `C:\Program Files\Seidor\B
 The package contains only managed assemblies plus Microsoft's .NET runtime; the only `.exe` is `runtime\dotnet.exe`, and every native binary has a valid Microsoft signature. SQLite is Windows' own `winsqlite3.dll`. The `.ps1` scripts and the product's managed `.dll` files are **not signed**.
 
 - Downloaded files may be blocked: `Get-ChildItem -Recurse . | Unblock-File`.
-- Run scripts with `powershell -ExecutionPolicy Bypass -File .\<script>.ps1` (affects that process only).
+- Run scripts directly from PowerShell: `.\<script>.ps1`.
 - A behavioural antivirus may flag a `dotnet.exe` running from `Program Files\Seidor`, or raw sockets (only with `-ConSniffer`). `verify-install.ps1` checks the runtime signatures.
 - The installers only register the scheduled task and, for the central server, a firewall rule. Task names and folders are validated, so an SAP task or service is never touched.
 
@@ -38,7 +38,7 @@ Both installers open a window. They also run unattended (`-Silencioso`), accept 
 There is no live update: reinstall with `-Reinstalar`, which keeps the data.
 
 1. Back up the data folders (see Backups). There is no automatic rollback.
-2. `git pull`, then update the **central server first**: `...-backend.ps1 -Silencioso -Reinstalar` (same `-Respuestas` / `-ClaveAlta` as before, if used). Database, settings and certificate are reused.
+2. `git pull`, then update the **central server first**: `...-central-server.ps1 -Reinstalar` (same `-Respuestas` / `-ClaveAlta` as before, if used). Database, settings and certificate are reused.
 3. Then **each detector**: `...-services.ps1 -Backend https://server:port -Reinstalar`. Its token is kept.
 4. Run `verify-install.ps1` and check that the detectors show as online.
 
@@ -77,7 +77,7 @@ The self-signed certificate lasts 5 years.
 Stop-ScheduledTask SeidorB1MonitorBackend; Start-ScheduledTask SeidorB1MonitorBackend
 ```
 
-The fingerprint changes, so every detector must be reinstalled with `-Reinstalar -Backend https://server:port` to pin the new one. Your own `.pfx` is imported with `cert --pfx-stdin` (password on standard input).
+The fingerprint changes, so every detector must be reinstalled with `-Reinstalar -Backend https://server:port` to pin the new one.
 
 ## Settings
 
@@ -106,8 +106,8 @@ Disable and stop the task first, and never copy while the process is writing.
 | Symptom | Cause and fix |
 |---|---|
 | The script requires administrator rights | Open PowerShell with "Run as administrator". |
-| Script execution disabled, or unknown publisher | Use `-ExecutionPolicy Bypass` and `Unblock-File`. |
-| "Install" button stays disabled | Read the red message next to the field: port in use, protected or overlapping folder, task already installed, wrong `.pfx` or password. |
+| Script execution disabled, or unknown publisher | Run `Set-ExecutionPolicy -Scope Process Bypass` (that window only) and `Unblock-File`. |
+| "Install" button stays disabled | Read the red message next to the field: port in use, protected or overlapping folder, task already installed. |
 | Already installed | Repeat with `-Reinstalar` (keeps data) or run the uninstall script. |
 | Port in use | Choose another port or stop the owner (`Get-NetTCPConnection -LocalPort 8899`). |
 | Detector: server does not respond | Check name, port, DNS, the firewall rule on the central server and the pinned fingerprint (`-Reinstalar -Backend ...` reads it again). |
