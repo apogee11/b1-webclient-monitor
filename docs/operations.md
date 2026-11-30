@@ -1,6 +1,6 @@
 # Operations guide
 
-Installation itself is covered by the [installation manual](installation-manual/Manual-Installation-B1Monitor.pdf).
+Installation itself is covered by the [installation manual](Installation-Manual.pdf).
 
 In this guide `<inst>` is the install folder (default `C:\Program Files\Seidor\B1WebClientMonitor\{ServidorCentral|Detector}`). The product has no `.exe` of its own: each assembly is run with the bundled Microsoft runtime.
 

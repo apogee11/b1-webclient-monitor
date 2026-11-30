@@ -7,9 +7,9 @@ namespace B1Monitor.Install.Tests.Support;
 /// <summary>Ejecuta un trozo de PowerShell 5.1 (el de Windows Server 2019) desde las pruebas, guardado como .ps1 con BOM como los instaladores.</summary>
 public static class PowerShellEjecutor
 {
-    public static string CarpetaInstaladores => Path.Combine(RepoPaths.Raiz, "installer");
+    public static string CarpetaInstaladores => Path.Combine(RepoPaths.Raiz, "..", "installer");
 
-    public static string CarpetaBranding => Path.Combine(RepoPaths.Raiz, "installer", "assets");
+    public static string CarpetaBranding => Path.Combine(RepoPaths.Raiz, "..", "installer", "assets");
 
     /// <summary>Carpeta del ensamblado del detector compilado (no es el publicado: es la salida normal de <c>dotnet build</c>).</summary>
     public static string CarpetaDetectorCompilado()

@@ -565,19 +565,19 @@ function ConvertTo-TextoPlano {
 
 # ---------------------------------------------------------------- ejecucion desde un clon del repositorio
 
-# Si el script se lanzo desde un clon (sin app\ al lado, pero con build\ en la raiz), monta un paquete con lo ya compilado de
-# release\ (build\build-release.ps1) en artifacts\paquete-<rol> y vuelve a lanzar desde ahi el mismo script con los
+# Si el script se lanzo desde un clon (sin app\ al lado, pero con release\ en la raiz), monta un paquete con lo ya compilado de
+# release\ (source\build\build-release.ps1) en artifacts\paquete-<rol> y vuelve a lanzar desde ahi el mismo script con los
 # mismos parametros. No compila nada: los servidores no necesitan SDK ni Node.
 # Devuelve $null si no es un clon; si lo es, el codigo de salida.
 function Invoke-DesdeClon {
     param([Parameter(Mandatory)][string]$Rol, [Parameter(Mandatory)][string]$Script, [Parameter(Mandatory)][string[]]$Scripts, [hashtable]$Parametros = @{})
     $raiz = Split-Path -Parent $PSScriptRoot
-    if ((Test-Path -LiteralPath (Join-Path $PSScriptRoot 'app')) -or -not (Test-Path -LiteralPath (Join-Path $raiz 'build'))) { return $null }
+    if ((Test-Path -LiteralPath (Join-Path $PSScriptRoot 'app')) -or -not (Test-Path -LiteralPath (Join-Path $raiz 'release'))) { return $null }
     $release = Join-Path $raiz 'release'
     $app = Join-Path $release "$Rol\app"
     $dll = $(if ($Rol -eq 'backend') { 'B1Monitor.Backend.dll' } else { 'B1Monitor.Detector.dll' })
     if (-not (Test-Path -LiteralPath (Join-Path $app $dll)) -or -not (Test-Path -LiteralPath (Join-Path $release 'runtime\dotnet.exe'))) {
-        Write-Error "The prebuilt files are missing: $release. Get a complete copy of the repository (git clone or pull). If they are still missing, ask the maintainers to run build\build-release.ps1 and commit the release folder."
+        Write-Error "The prebuilt files are missing: $release. Get a complete copy of the repository (git clone or pull). If they are still missing, ask the maintainers to run source\build\build-release.ps1 and commit the release folder."
         return 2
     }
     $paquete = Join-Path $raiz "artifacts\paquete-$Rol"

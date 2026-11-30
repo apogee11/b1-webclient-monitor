@@ -1,5 +1,5 @@
-// Builds Manual-Installation-B1Monitor.pdf from manual.md + manual.css.
-// Usage: cd docs/installation-manual && npm install && node build.mjs
+// Builds docs/Installation-Manual.pdf from manual.md + manual.css.
+// Usage: cd source/manual && npm install && node build.mjs
 // Needs Chrome (CHROME_PATH or the default path). Chrome runs with its own --user-data-dir and only its PID is killed.
 import fs from "node:fs";
 import os from "node:os";
@@ -10,7 +10,7 @@ import puppeteer from "puppeteer-core";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CHROME = process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe";
-const OUT = path.join(here, "Manual-Installation-B1Monitor.pdf");
+const OUT = path.join(here, "../../docs/Installation-Manual.pdf");
 const HTML = path.join(here, "manual.generado.html"); // temporary, ignored by git
 
 const body = marked.parse(fs.readFileSync(path.join(here, "manual.md"), "utf8"), { gfm: true });

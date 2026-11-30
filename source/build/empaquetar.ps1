@@ -17,7 +17,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $raiz = Split-Path -Parent $PSScriptRoot
 $artifacts = Join-Path $raiz 'artifacts'
-$instaladores = Join-Path $raiz 'installer'
+$instaladores = Join-Path (Split-Path -Parent $raiz) 'installer'
 $branding = Join-Path $instaladores 'assets'
 $utf8SinBom = New-Object System.Text.UTF8Encoding($false)
 

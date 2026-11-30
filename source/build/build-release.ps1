@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 
 $raiz = Split-Path -Parent $PSScriptRoot
 $artifacts = Join-Path $raiz 'artifacts'
-$release = Join-Path $raiz 'release'
+$release = Join-Path (Split-Path -Parent $raiz) 'release'
 
 & (Join-Path $PSScriptRoot 'publish-backend.ps1') -Configuracion $Configuracion -ForzarUi:$ForzarUi | Out-Host
 & (Join-Path $PSScriptRoot 'publish-detector.ps1') -Configuracion $Configuracion | Out-Host

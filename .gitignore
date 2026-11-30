@@ -15,9 +15,9 @@ node_modules/
 .ui5-tooling-modules/
 *.tsbuildinfo
 coverage/
-src/web/webapp/resources/
-src/web/webapp/test-resources/
-docs/installation-manual/manual.generado.html
+source/src/web/webapp/resources/
+source/src/web/webapp/test-resources/
+source/manual/manual.generado.html
 
 # Local data and secrets
 data/
