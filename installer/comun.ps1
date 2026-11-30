@@ -9,10 +9,8 @@
 # es una comodidad de UAT, no un secreto fuerte (ver docs\operations.md, riesgos).
 $script:ClaveAltaPorDefecto = 'SE1D-0RB1-M0N1'
 
-$script:UmbralValidacionMs = 250
 $script:VentanaActiva = $false
-$script:ValidarAlSalir = $false
-$script:LlamadasValidacion = 0
+$script:Instalando = $false
 
 # ---------------------------------------------------------------- fichero de respuestas (.ini)
 
@@ -113,7 +111,15 @@ function Invoke-ExeMonitor {
         $p.StandardInput.Close()
         $errores = $p.StandardError.ReadToEndAsync()
         $eventos = New-Object System.Collections.ArrayList
-        while ($null -ne ($linea = $p.StandardOutput.ReadLine())) {
+        while ($true) {
+            $lectura = $p.StandardOutput.ReadLineAsync()
+            # con ventana, se sigue atendiendo al raton mientras el exe trabaja
+            while ($script:VentanaActiva -and -not $lectura.IsCompleted) {
+                [System.Windows.Forms.Application]::DoEvents()
+                Start-Sleep -Milliseconds 15
+            }
+            $linea = $lectura.GetAwaiter().GetResult()
+            if ($null -eq $linea) { break }
             $linea = $linea.TrimStart([char]0xFEFF)
             if ($linea.Trim().Length -eq 0) { continue }
             $ev = $null
@@ -123,7 +129,6 @@ function Invoke-ExeMonitor {
             }
             [void]$eventos.Add($ev)
             if ($AlEvento) { & $AlEvento $ev }
-            if ($script:VentanaActiva) { [System.Windows.Forms.Application]::DoEvents() }
         }
         $p.WaitForExit()
         $textoErrores = $errores.GetAwaiter().GetResult().Trim()
@@ -241,16 +246,17 @@ function Copy-ElementosPaquete {
     }
 }
 
-# ---------------------------------------------------------------- validacion en vivo
-
-# Registra lo que tardo una llamada a validar. Si pasa de 250 ms, la validacion pasa a hacerse al salir del campo.
-function Register-CosteValidacion {
-    param([long]$Milisegundos)
-    $script:UltimoCosteValidacionMs = $Milisegundos
-    $script:LlamadasValidacion++
-    # La primera llamada paga el arranque en frio del exe (extraccion, antivirus): no cuenta para decidir.
-    if ($script:LlamadasValidacion -gt 1) { $script:ValidarAlSalir = ($Milisegundos -gt $script:UmbralValidacionMs) }
+# "nombre:puerto" (lo que copia el instalador del servidor central), tambien "https://nombre:puerto/" o solo el nombre (8899).
+function ConvertFrom-DireccionBackend {
+    param([string]$Texto)
+    $t = ([string]$Texto).Trim() -replace '^https?://', '' -replace '/.*$', ''
+    $nombre = $t; $puerto = '8899'
+    if ($t -match '^\[(.+)\](?::(.*))?$') { $nombre = $Matches[1]; if ($null -ne $Matches[2]) { $puerto = $Matches[2] } }
+    elseif ($t -match '^([^:]*):([^:]*)$') { $nombre = $Matches[1]; $puerto = $Matches[2] }
+    return [pscustomobject]@{ Host = $nombre; Puerto = $puerto }
 }
+
+# ---------------------------------------------------------------- validacion en vivo
 
 # ---------------------------------------------------------------- tema y ventana base (WinForms)
 
@@ -261,7 +267,6 @@ function Get-TemaMonitor {
         fondo = '#FFFFFF'; texto = '#1F2933'; acento = '#0A3D62'; acentoTexto = '#FFFFFF'; borde = '#C5CCD3'
         error = '#C00000'; aviso = '#B36B00'; correcto = '#007A00'
         fuenteNormal = 'Segoe UI'; fuenteTitulo = 'Segoe UI'; fuenteMono = 'Consolas'; tamano = 9
-        banner = $null; logo = $null
     }
     $ruta = Join-Path $CarpetaMarca 'tema.json'
     if (Test-Path -LiteralPath $ruta) {
@@ -274,8 +279,6 @@ function Get-TemaMonitor {
             if ($j.fuentes.titulo) { $t.fuenteTitulo = [string]$j.fuentes.titulo }
             if ($j.fuentes.mono) { $t.fuenteMono = [string]$j.fuentes.mono }
             if ($j.fuentes.tamano) { $t.tamano = [double]$j.fuentes.tamano }
-            if ($j.imagenes.banner) { $t.banner = Join-Path $CarpetaMarca ([string]$j.imagenes.banner) }
-            if ($j.imagenes.logo) { $t.logo = Join-Path $CarpetaMarca ([string]$j.imagenes.logo) }
         }
         catch { Write-Warning "Could not read branding\tema.json. Using default colors." }
     }
@@ -286,29 +289,58 @@ function Get-TemaMonitor {
         FuenteNormal = (New-Object System.Drawing.Font $t.fuenteNormal, ([single]$t.tamano))
         FuenteTitulo = (New-Object System.Drawing.Font $t.fuenteTitulo, ([single]($t.tamano + 4)), ([System.Drawing.FontStyle]::Bold))
         FuenteMono = (New-Object System.Drawing.Font $t.fuenteMono, ([single]$t.tamano))
-        Banner = (Import-ImagenSinBloqueo $t.banner)
     }
 }
 
-# Carga una imagen sin dejar el fichero abierto (para poder borrar la carpeta despues).
-function Import-ImagenSinBloqueo {
-    param([string]$Ruta)
-    if (-not $Ruta -or -not (Test-Path -LiteralPath $Ruta)) { return $null }
-    $bytes = [System.IO.File]::ReadAllBytes($Ruta)
-    $ms = New-Object System.IO.MemoryStream (, $bytes)
-    return [System.Drawing.Image]::FromStream($ms)
+# Estilo de boton plano con respuesta al raton (iluminado al pasar, mas oscuro al pulsar). -Principal usa el color de acento.
+function Set-EstiloBoton {
+    param([System.Windows.Forms.Button]$Boton, $Tema, [switch]$Principal)
+    $Boton.FlatStyle = 'Flat'
+    $Boton.Cursor = [System.Windows.Forms.Cursors]::Hand
+    $Boton.UseVisualStyleBackColor = $false
+    if ($Principal) {
+        $fondo = $Tema.Acento; $letra = $Tema.AcentoTexto
+        $Boton.FlatAppearance.BorderColor = $Tema.Acento
+        $Boton.FlatAppearance.MouseOverBackColor = [System.Windows.Forms.ControlPaint]::Light($Tema.Acento, 0.5)
+        $Boton.FlatAppearance.MouseDownBackColor = [System.Windows.Forms.ControlPaint]::Dark($Tema.Acento, 0.1)
+    }
+    else {
+        $fondo = $Tema.Fondo; $letra = $Tema.Texto
+        $Boton.FlatAppearance.BorderColor = $Tema.Borde
+        $Boton.FlatAppearance.MouseOverBackColor = [System.Drawing.ColorTranslator]::FromHtml('#DCEBF7')
+        $Boton.FlatAppearance.MouseDownBackColor = [System.Drawing.ColorTranslator]::FromHtml('#C3DCF0')
+    }
+    $Boton.BackColor = $fondo
+    $Boton.ForeColor = $letra
+    # Un boton plano deshabilitado conserva su color: se pinta gris para que se vea que no se puede pulsar.
+    $Boton.Add_EnabledChanged({
+        if ($this.Enabled) { $this.BackColor = $fondo; $this.ForeColor = $letra }
+        else { $this.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#E4E7EB') }
+    }.GetNewClosure())
+    if (-not $Boton.Enabled) { $Boton.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#E4E7EB') }
 }
 
-# Crea la ventana: cabecera con el banner y el nombre del producto, zona de contenido (con scroll), botones y registro.
-# Devuelve @{ Form; Tema; Contenido; Registro; BotonPrincipal; BotonCerrar; Aviso }.
+function New-Boton {
+    param([string]$Texto, [string]$Nombre, $Tema, [switch]$Principal)
+    $b = New-Object System.Windows.Forms.Button
+    $b.Text = $Texto; $b.Name = $Nombre
+    $b.Size = New-Object System.Drawing.Size 140, 34
+    Set-EstiloBoton $b $Tema -Principal:$Principal
+    return $b
+}
+
+# Crea la ventana: cabecera (nombre del producto y subtitulo), zona de contenido, barra de botones y registro.
+# Devuelve @{ Form; Tema; Subtitulo; Contenido; Registro; BotonAtras; BotonPrincipal; BotonCerrar; Aviso }.
+# Mientras $script:Instalando es $true la ventana no se puede cerrar.
 function New-VentanaMonitor {
     param(
         [Parameter(Mandatory)][string]$Titulo,
         [Parameter(Mandatory)][string]$Producto,
         [Parameter(Mandatory)][string]$CarpetaMarca,
         [Parameter(Mandatory)][string]$TextoBoton,
-        [int]$Ancho = 940,
-        [int]$Alto = 820
+        [string]$Subtitulo,
+        [int]$Ancho = 820,
+        [int]$Alto = 640
     )
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
@@ -319,32 +351,29 @@ function New-VentanaMonitor {
     $form.Text = $Titulo
     $form.StartPosition = 'CenterScreen'
     $form.ClientSize = New-Object System.Drawing.Size $Ancho, $Alto
-    $form.MinimumSize = New-Object System.Drawing.Size 760, 560
+    $form.MinimumSize = New-Object System.Drawing.Size 640, 500
     $form.BackColor = $tema.Fondo
     $form.ForeColor = $tema.Texto
     $form.Font = $tema.FuenteNormal
+    $form.Add_FormClosing({ param($s, $e) if ($script:Instalando) { $e.Cancel = $true } })
 
     $cabecera = New-Object System.Windows.Forms.Panel
     $cabecera.Dock = 'Top'
-    $cabecera.Height = 76
+    $cabecera.Height = 72
     $cabecera.BackColor = $tema.Acento
-    if ($tema.Banner) {
-        $banner = New-Object System.Windows.Forms.PictureBox
-        $banner.Image = $tema.Banner
-        $banner.SizeMode = 'Zoom'
-        $banner.Dock = 'Top'
-        $banner.Height = 44
-        $cabecera.Controls.Add($banner)
-    }
+    $sub = New-Object System.Windows.Forms.Label
+    $sub.Name = 'subtitulo'; $sub.Text = $Subtitulo; $sub.ForeColor = $tema.AcentoTexto
+    $sub.Dock = 'Fill'; $sub.TextAlign = 'TopLeft'
+    $sub.Padding = New-Object System.Windows.Forms.Padding 16, 4, 0, 0
     $nombre = New-Object System.Windows.Forms.Label
     $nombre.Text = $Producto
     $nombre.Font = $tema.FuenteTitulo
     $nombre.ForeColor = $tema.AcentoTexto
-    $nombre.Dock = 'Fill'
-    $nombre.TextAlign = 'MiddleLeft'
-    $nombre.Padding = New-Object System.Windows.Forms.Padding 12, 0, 0, 0
+    $nombre.Dock = 'Top'; $nombre.Height = 42
+    $nombre.TextAlign = 'BottomLeft'
+    $nombre.Padding = New-Object System.Windows.Forms.Padding 16, 0, 0, 0
+    $cabecera.Controls.Add($sub)
     $cabecera.Controls.Add($nombre)
-    $nombre.BringToFront()
 
     $registro = New-Object System.Windows.Forms.TextBox
     $registro.Multiline = $true
@@ -358,47 +387,171 @@ function New-VentanaMonitor {
 
     $botones = New-Object System.Windows.Forms.Panel
     $botones.Dock = 'Bottom'
-    $botones.Height = 48
-    $botones.Width = $Ancho
-    $principal = New-Object System.Windows.Forms.Button
-    $principal.Text = $TextoBoton
-    $principal.Name = 'botonPrincipal'
-    $principal.Size = New-Object System.Drawing.Size 150, 32
-    $principal.Anchor = 'Top,Right'
-    $principal.Location = New-Object System.Drawing.Point ($Ancho - 330), 8
+    $botones.Height = 58
+    $botones.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#F4F6F8')
+    $fila = New-Object System.Windows.Forms.FlowLayoutPanel
+    $fila.Dock = 'Right'; $fila.AutoSize = $true; $fila.WrapContents = $false
+    $fila.Padding = New-Object System.Windows.Forms.Padding 0, 9, 9, 0
+    $atras = New-Boton '< Back' 'botonAtras' $tema
+    $atras.Visible = $false
+    $principal = New-Boton $TextoBoton 'botonPrincipal' $tema -Principal
     $principal.Enabled = $false
-    $cerrar = New-Object System.Windows.Forms.Button
-    $cerrar.Text = 'Close'
-    $cerrar.Name = 'botonCerrar'
-    $cerrar.Size = New-Object System.Drawing.Size 150, 32
-    $cerrar.Anchor = 'Top,Right'
-    $cerrar.Location = New-Object System.Drawing.Point ($Ancho - 170), 8
+    $cerrar = New-Boton 'Close' 'botonCerrar' $tema
     $cerrar.Add_Click({ $this.FindForm().Close() })
+    $fila.Controls.AddRange(@($atras, $principal, $cerrar))
     $aviso = New-Object System.Windows.Forms.Label
     $aviso.Name = 'avisoGeneral'
-    $aviso.AutoSize = $false
-    $aviso.Location = New-Object System.Drawing.Point 12, 4
-    $aviso.Size = New-Object System.Drawing.Size ($Ancho - 360), 40
-    $aviso.Anchor = 'Top,Left,Right'
+    $aviso.Dock = 'Fill'
     $aviso.TextAlign = 'MiddleLeft'
-    $botones.Controls.AddRange(@($aviso, $principal, $cerrar))
+    $aviso.Padding = New-Object System.Windows.Forms.Padding 16, 0, 8, 0
+    $botones.Controls.Add($aviso)
+    $botones.Controls.Add($fila)
 
     $contenido = New-Object System.Windows.Forms.Panel
     $contenido.Dock = 'Fill'
     $contenido.AutoScroll = $true
-    $contenido.Padding = New-Object System.Windows.Forms.Padding 12
+    $contenido.Padding = New-Object System.Windows.Forms.Padding 16, 12, 16, 12
 
     $form.Controls.Add($contenido)
     $form.Controls.Add($registro)
     $form.Controls.Add($botones)
     $form.Controls.Add($cabecera)
     $contenido.BringToFront()
-    $form.AcceptButton = $null
 
     return [pscustomobject]@{
-        Form = $form; Tema = $tema; Contenido = $contenido; Registro = $registro
-        BotonPrincipal = $principal; BotonCerrar = $cerrar; Aviso = $aviso
+        Form = $form; Tema = $tema; Subtitulo = $sub; Contenido = $contenido; Registro = $registro
+        BotonAtras = $atras; BotonPrincipal = $principal; BotonCerrar = $cerrar; Aviso = $aviso
     }
+}
+
+# ---------------------------------------------------------------- asistente por pasos
+# Pasos de datos (los pone cada instalador) -> Installing (progreso y registro) -> Result (correcto o error).
+
+# Panel de un paso. -AltoMinimo hace aparecer la barra de desplazamiento si la ventana es mas baja.
+function New-PaginaAsistente {
+    param($Ventana, [int]$AltoMinimo = 0)
+    $p = New-Object System.Windows.Forms.Panel
+    $p.Dock = 'Fill'; $p.AutoScroll = $true; $p.Visible = $false
+    if ($AltoMinimo -gt 0) { $p.AutoScrollMinSize = New-Object System.Drawing.Size 0, $AltoMinimo }
+    $Ventana.Contenido.Controls.Add($p)
+    return $p
+}
+
+# Monta el asistente. -Pasos: @{ Nombre; Panel; Boton (texto del boton principal) } en orden. Anade las paginas de progreso y
+# resultado y deja el estado en $script:Asistente.
+function Initialize-Asistente {
+    param($Ventana, [object[]]$Pasos)
+    $tema = $Ventana.Tema
+
+    $progreso = New-PaginaAsistente $Ventana
+    $actual = New-Object System.Windows.Forms.Label
+    $actual.Name = 'pasoActual'; $actual.Dock = 'Top'; $actual.Height = 44; $actual.TextAlign = 'MiddleLeft'
+    $barra = New-Object System.Windows.Forms.ProgressBar
+    $barra.Dock = 'Top'; $barra.Height = 14; $barra.MarqueeAnimationSpeed = 25
+    $hueco = New-Object System.Windows.Forms.Panel
+    $hueco.Dock = 'Top'; $hueco.Height = 12
+    $Ventana.Registro.Dock = 'Fill'
+    $progreso.Controls.Add($Ventana.Registro)
+    $progreso.Controls.Add($hueco)
+    $progreso.Controls.Add($barra)
+    $progreso.Controls.Add($actual)
+
+    $resultado = New-PaginaAsistente $Ventana
+    $icono = New-Object System.Windows.Forms.Label
+    $icono.Name = 'icono'; $icono.Dock = 'Top'; $icono.Height = 78; $icono.TextAlign = 'MiddleLeft'
+    $icono.Font = New-Object System.Drawing.Font 'Segoe UI Symbol', 36
+    $titulo = New-Object System.Windows.Forms.Label
+    $titulo.Name = 'tituloResultado'; $titulo.Dock = 'Top'; $titulo.Height = 36
+    $titulo.Font = $tema.FuenteTitulo
+    $detalle = New-Object System.Windows.Forms.Label
+    $detalle.Name = 'detalleResultado'; $detalle.Dock = 'Top'; $detalle.AutoSize = $true
+    $detalle.MaximumSize = New-Object System.Drawing.Size 760, 0
+    $detalle.Padding = New-Object System.Windows.Forms.Padding 0, 4, 0, 14
+    $copiar = New-Object System.Windows.Forms.TableLayoutPanel
+    $copiar.Name = 'panelCopiar'; $copiar.Dock = 'Top'; $copiar.AutoSize = $true; $copiar.Visible = $false; $copiar.ColumnCount = 2
+    [void]$copiar.ColumnStyles.Add((New-Object System.Windows.Forms.ColumnStyle ([System.Windows.Forms.SizeType]::Percent), 100))
+    [void]$copiar.ColumnStyles.Add((New-Object System.Windows.Forms.ColumnStyle ([System.Windows.Forms.SizeType]::AutoSize)))
+    $caja = New-Object System.Windows.Forms.TextBox
+    $caja.Name = 'textoCopiar'; $caja.ReadOnly = $true; $caja.Anchor = 'Left,Right'
+    $caja.Font = New-Object System.Drawing.Font $tema.FuenteMono.FontFamily, 14
+    $btnCopiar = New-Boton 'Copy' 'botonCopiar' $tema
+    $btnCopiar.Add_Click({
+        [System.Windows.Forms.Clipboard]::SetText($caja.Text)
+        $this.Text = "Copied $([char]0x2714)"
+    }.GetNewClosure())
+    $copiar.Controls.Add($caja, 0, 0)
+    $copiar.Controls.Add($btnCopiar, 1, 0)
+    $resultado.Controls.Add($copiar)
+    $resultado.Controls.Add($detalle)
+    $resultado.Controls.Add($titulo)
+    $resultado.Controls.Add($icono)
+    # El texto largo se ajusta al ancho de la ventana.
+    $resultado.Add_SizeChanged({ $detalle.MaximumSize = New-Object System.Drawing.Size ([Math]::Max(200, $this.ClientSize.Width - 8)), 0 }.GetNewClosure())
+
+    $todos = @($Pasos) + @(
+        @{ Nombre = 'Installing'; Panel = $progreso; Boton = 'Next >' }
+        @{ Nombre = 'Result'; Panel = $resultado; Boton = '' }
+    )
+    $script:Asistente = [pscustomobject]@{
+        Ventana = $Ventana; Pasos = $todos; Indice = 0; Datos = @($Pasos).Count; Correcto = $false
+        Actual = $actual; Barra = $barra; Icono = $icono; Titulo = $titulo; Detalle = $detalle; Copiar = $copiar; Caja = $caja
+        BotonCopiar = $btnCopiar; Errores = (New-Object System.Collections.ArrayList)
+    }
+}
+
+# Muestra el paso $Indice (desde 0). El boton principal queda deshabilitado en los pasos de datos hasta que se validen.
+function Show-PasoAsistente {
+    param([int]$Indice)
+    $a = $script:Asistente; $v = $a.Ventana
+    $a.Indice = $Indice
+    for ($i = 0; $i -lt $a.Pasos.Count; $i++) { $a.Pasos[$i].Panel.Visible = ($i -eq $Indice) }
+    $v.Subtitulo.Text = "Step $($Indice + 1) of $($a.Pasos.Count): $($a.Pasos[$Indice].Nombre)"
+    $esResultado = ($Indice -eq $a.Datos + 1)
+    $v.BotonPrincipal.Text = $a.Pasos[$Indice].Boton
+    $v.BotonPrincipal.Visible = -not $esResultado
+    $v.BotonPrincipal.Enabled = $false
+    $v.BotonAtras.Visible = (($Indice -gt 0 -and $Indice -lt $a.Datos) -or ($esResultado -and -not $a.Correcto))
+    $v.BotonCerrar.Text = $(if ($esResultado) { 'Close' } else { 'Cancel' })
+    $v.BotonCerrar.Enabled = $true
+    $v.Aviso.Text = ''
+}
+
+# Pasa a "Installing", ejecuta $Accion (recibe el bloque que pinta cada evento; devuelve @{ Correcto; Titulo; Detalle; Copiar })
+# y prepara la pagina de resultado. "Next >" se habilita al terminar.
+function Invoke-InstalacionAsistente {
+    param([scriptblock]$Accion)
+    $a = $script:Asistente; $v = $a.Ventana
+    Show-PasoAsistente $a.Datos
+    $a.Errores.Clear(); $v.Registro.Clear()
+    $a.Actual.Text = 'Starting...'
+    $a.Barra.Style = 'Marquee'
+    $v.BotonCerrar.Enabled = $false
+    $script:Instalando = $true
+    $pinta = {
+        param($e)
+        if ($e.estado -eq 'error') { [void]$script:Asistente.Errores.Add([string]$e.mensaje) }
+        $script:Asistente.Actual.Text = [string]$e.mensaje
+        Add-EventoRegistro $script:Asistente.Ventana $e
+    }
+    try { $r = & $Accion $pinta }
+    catch {
+        & $pinta ([pscustomobject]@{ paso = 'instalacion'; estado = 'error'; mensaje = $_.Exception.Message })
+        $r = @{ Correcto = $false; Titulo = 'Installation failed'; Detalle = '' }
+    }
+    finally { $script:Instalando = $false }
+
+    $a.Correcto = [bool]$r.Correcto
+    $a.Barra.Style = 'Continuous'; $a.Barra.Value = $(if ($a.Correcto) { 100 } else { 0 })
+    $a.Actual.Text = $(if ($a.Correcto) { 'Finished. Press Next.' } else { 'Finished with errors. Press Next.' })
+    $a.Icono.Text = [string][char]$(if ($a.Correcto) { 0x2714 } else { 0x2718 })
+    $a.Icono.ForeColor = Get-ColorNivel $v.Tema $(if ($a.Correcto) { 'ok' } else { 'error' })
+    $a.Titulo.Text = $r.Titulo
+    $texto = [string]$r.Detalle
+    if (-not $a.Correcto -and $a.Errores.Count -gt 0) { $texto = ($a.Errores -join "`r`n") + $(if ($texto) { "`r`n`r`n$texto" } else { '' }) }
+    $a.Detalle.Text = $texto
+    $a.Copiar.Visible = [bool]$r.Copiar
+    $a.Caja.Text = [string]$r.Copiar
+    $v.BotonPrincipal.Enabled = $true
 }
 
 # Anade una linea al registro de la ventana.
@@ -443,7 +596,7 @@ function Update-EstadosValidacion {
 
 # Aplica una funcion de validacion con un pequeno retardo (varias teclas seguidas = una sola llamada al exe).
 function New-TemporizadorValidacion {
-    param([scriptblock]$Accion, [int]$Retardo = 180)
+    param([scriptblock]$Accion, [int]$Retardo = 350)
     $t = New-Object System.Windows.Forms.Timer
     $t.Interval = $Retardo
     $t.Add_Tick({ $this.Stop(); & $this.Tag }.GetNewClosure())
@@ -451,14 +604,14 @@ function New-TemporizadorValidacion {
     return $t
 }
 
-# Enlaza un campo con la validacion: en vivo mientras se escribe (si validar es rapido) o al salir del campo.
+# Enlaza un campo con la validacion: mientras se escribe (con retardo) y al salir del campo.
 function Register-ValidacionCampo {
     param([System.Windows.Forms.Control]$Control, $Temporizador)
-    $Control.Add_TextChanged({ if (-not $script:ValidarAlSalir) { $Temporizador.Stop(); $Temporizador.Start() } }.GetNewClosure())
+    $Control.Add_TextChanged({ $Temporizador.Stop(); $Temporizador.Start() }.GetNewClosure())
     $Control.Add_Leave({ $Temporizador.Stop(); $Temporizador.Start() }.GetNewClosure())
 }
 
-# Etiqueta de rotulo y etiqueta de estado alineadas en una rejilla de tres columnas (rotulo | control | estado).
+# Fila de formulario (rotulo | control) y, debajo del control, su mensaje de validacion. Devuelve la etiqueta del mensaje.
 function Add-FilaFormulario {
     param(
         [Parameter(Mandatory)][System.Windows.Forms.TableLayoutPanel]$Tabla,
@@ -467,23 +620,23 @@ function Add-FilaFormulario {
         $Tema,
         [string]$Ayuda
     )
-    $Tabla.RowCount++
-    [void]$Tabla.RowStyles.Add((New-Object System.Windows.Forms.RowStyle ([System.Windows.Forms.SizeType]::AutoSize)))
+    foreach ($i in 1, 2) { [void]$Tabla.RowStyles.Add((New-Object System.Windows.Forms.RowStyle ([System.Windows.Forms.SizeType]::AutoSize))) }
+    $fila = $Tabla.RowCount
+    $Tabla.RowCount += 2
     $et = New-Object System.Windows.Forms.Label
     $et.Text = $Rotulo
     $et.AutoSize = $true
     $et.Anchor = 'Left'
-    $et.Margin = New-Object System.Windows.Forms.Padding 0, 6, 8, 6
+    $et.Margin = New-Object System.Windows.Forms.Padding 0, 4, 8, 4
     $estado = New-Object System.Windows.Forms.Label
     $estado.AutoSize = $true
-    $estado.MaximumSize = New-Object System.Drawing.Size 330, 0
-    $estado.Anchor = 'Left'
-    $estado.Margin = New-Object System.Windows.Forms.Padding 8, 6, 0, 6
-    $Control.Margin = New-Object System.Windows.Forms.Padding 0, 3, 0, 3
-    $fila = $Tabla.RowCount - 1
+    $estado.Anchor = 'Left,Right'
+    $estado.Margin = New-Object System.Windows.Forms.Padding 0, 0, 0, 4
+    $Control.Margin = New-Object System.Windows.Forms.Padding 0, 3, 0, 1
+    if ($Control -is [System.Windows.Forms.TextBox] -or $Control -is [System.Windows.Forms.ComboBox] -or $Control -is [System.Windows.Forms.Panel]) { $Control.Anchor = 'Left,Right' }
     $Tabla.Controls.Add($et, 0, $fila)
     $Tabla.Controls.Add($Control, 1, $fila)
-    $Tabla.Controls.Add($estado, 2, $fila)
+    $Tabla.Controls.Add($estado, 1, $fila + 1)
     if ($Ayuda) {
         $tip = $Tabla.Tag
         if ($tip -is [System.Windows.Forms.ToolTip]) { $tip.SetToolTip($Control, $Ayuda) }
@@ -491,16 +644,16 @@ function Add-FilaFormulario {
     return $estado
 }
 
-# Tabla de tres columnas lista para Add-FilaFormulario.
+# Tabla de dos columnas lista para Add-FilaFormulario.
 function New-TablaFormulario {
     $t = New-Object System.Windows.Forms.TableLayoutPanel
     $t.Dock = 'Top'
     $t.AutoSize = $true
     $t.AutoSizeMode = 'GrowAndShrink'
-    $t.ColumnCount = 3
+    $t.ColumnCount = 2
+    $t.RowCount = 0
     [void]$t.ColumnStyles.Add((New-Object System.Windows.Forms.ColumnStyle ([System.Windows.Forms.SizeType]::Absolute), 190))
     [void]$t.ColumnStyles.Add((New-Object System.Windows.Forms.ColumnStyle ([System.Windows.Forms.SizeType]::Percent), 100))
-    [void]$t.ColumnStyles.Add((New-Object System.Windows.Forms.ColumnStyle ([System.Windows.Forms.SizeType]::Absolute), 340))
     $t.Tag = New-Object System.Windows.Forms.ToolTip
     return $t
 }
@@ -536,6 +689,10 @@ function New-CampoRuta {
     $boton.Text = '...'
     $boton.Dock = 'Right'
     $boton.Width = 34
+    $boton.FlatStyle = 'Flat'
+    $boton.Cursor = [System.Windows.Forms.Cursors]::Hand
+    $boton.FlatAppearance.BorderColor = [System.Drawing.Color]::Silver
+    $boton.FlatAppearance.MouseOverBackColor = [System.Drawing.ColorTranslator]::FromHtml('#DCEBF7')
     $boton.Add_Click({
         if ($Filtro) {
             $d = New-Object System.Windows.Forms.OpenFileDialog

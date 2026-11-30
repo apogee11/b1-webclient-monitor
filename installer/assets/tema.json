@@ -14,10 +14,5 @@
                     "titulo":  "Segoe UI",
                     "mono":  "Consolas",
                     "tamano":  9
-                },
-    "imagenes":  {
-                     "logo":  "logo.png",
-                     "logoClaro":  "logo-light.png",
-                     "banner":  "banner.png"
-                 }
+                }
 }

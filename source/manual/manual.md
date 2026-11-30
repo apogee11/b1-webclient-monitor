@@ -91,19 +91,19 @@ The central server keeps history for **30 days** and up to **1024 MB** by defaul
 powershell -ExecutionPolicy Bypass -File .\installer\seidor-sbo-webclient-monitor-backend.ps1
 ```
 
-The installer window opens.
+The installer opens a three-step wizard: **Settings**, **Installing**, **Result**.
 
-<figure><img src="img-en/central-installer.png" alt="Central server installer window" style="max-width:50%"><img src="img-en/central-installed.png" alt="Central server installer after a successful install" style="max-width:50%;margin-top:3mm"><figcaption>Central server installer: before (top) and after (bottom) the install. After the install, copy the address.</figcaption></figure>
+<figure><img src="img-en/central-installer.png" alt="Central server installer, settings step" style="max-width:50%"><img src="img-en/central-installed.png" alt="Central server installer, result step" style="max-width:50%;margin-top:3mm"><figcaption>Central server installer: the settings (top) and the result (bottom).</figcaption></figure>
 
 | Field | What to enter |
 |---|---|
+| **Name of this machine** | Keep the computer name. Use another name only if the SAP servers cannot resolve it. It goes into the certificate. |
 | **HTTPS port** | Keep 8899 unless another program uses it. |
-| **Hostname of this machine (reachable from the SAP servers)** | Keep the computer name. Use another name only if the SAP servers cannot resolve it. It goes into the certificate. |
 | **Install folder** | Program files. See section 1. |
 | **Data folder** | History and logs. Choose a disk with free space. |
 | **Certificate** | **self-signed** (default), or **my own (.pfx)**. For your own, enter the **.pfx file** and its **.pfx password**. |
 
-Click **Install**. It takes about 20 seconds. When it finishes, the button reads **Installed** and an address box appears. Click **Copy**. You enter this address in each detector installer. Then click **Close**.
+Problems show in red under the field, and **Install** stays disabled until they are fixed. Click **Install**. It takes about 20 seconds. When it finishes, click **Next**. The result step says whether the install worked. Click **Copy** to copy the address (for example `SERVER:8899`): you paste it into each detector installer. Then click **Close**. If the install failed, the result step shows why; click **Back** to try again.
 
 # 3. Install the detector on each SAP server
 
@@ -113,20 +113,28 @@ Click **Install**. It takes about 20 seconds. When it finishes, the button reads
 powershell -ExecutionPolicy Bypass -File .\installer\seidor-sbo-webclient-monitor-services.ps1
 ```
 
-<figure><img src="img-en/detector-installer.png" alt="Detector installer window" style="max-width:50%"><img src="img-en/detector-installed.png" alt="Detector installer after a successful install" style="max-width:50%;margin-top:3mm"><figcaption>Detector installer: filled in (top) and after the install (bottom).</figcaption></figure>
+The installer opens a four-step wizard: **Connection**, **Folders and services**, **Installing**, **Result**.
+
+<figure><img src="img-en/detector-installer.png" alt="Detector installer, connection step" style="max-width:50%"><img src="img-en/detector-services.png" alt="Detector installer, folders and services step" style="max-width:50%;margin-top:3mm"><img src="img-en/detector-installed.png" alt="Detector installer, result step" style="max-width:50%;margin-top:3mm"><figcaption>Detector installer: connection, services and result.</figcaption></figure>
+
+**Step 1, Connection.**
 
 | Field | What to enter |
 |---|---|
-| **Central server address** and **Central server port** | The values from the central installer. |
-| **Central server certificate** | Nothing to enter. The installer reads it from the central server. |
-| **Detector name** | How this server appears on the central server. Defaults to the computer name. Use a different name on each server. |
+| **Central server address** | Paste the address copied at the end of the central server install (`SERVER:8899`). |
+| **Name of this detector** | How this server appears on the central server. Defaults to the computer name. Use a different name on each server. |
+
+Click **Test connection**. The result appears under the button. **Next** is enabled only when the connection works.
+
+**Step 2, Folders and services.**
+
+| Field | What to enter |
+|---|---|
 | **Web Client logs folder** | Fine as it is, unless the Web Client is installed elsewhere. |
 | **Install folder** and **Data folder** | See section 1. |
 | **Local API port** | Keep 8901 unless another program uses it. |
 
-**Services to watch.** The grid lists the SAP services with their ports. It also lists the Service Layer nodes found on this machine. Untick the services that do not run on this server. A ticked service that is not running is reported as down.
-
-Click **Test connection** (below the grid) to check the central server. Then click **Install**.
+The grid lists the SAP services with their ports, and the Service Layer nodes found on this machine. The **Check** column says whether something is listening on each port. Untick the services that do not run on this server: a ticked service that is not running is reported as down. Click **Install**, then **Next** to see the result.
 
 # 4. Verify
 

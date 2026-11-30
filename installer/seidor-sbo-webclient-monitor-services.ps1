@@ -4,8 +4,9 @@
     Installs the detector (Services) of Seidor B1 Web Client Monitor on the SAP B1 Web Client machine.
 .DESCRIPTION
     Unattended install in ONE command:  .\seidor-sbo-webclient-monitor-services.ps1 -Backend https://server:8899
-    (implies -Silencioso). With no parameters it opens a window: central server address and port, detector name, folders and the
-    services to watch (the Service Layer nodes found on this machine are listed and ticked). It only collects values, writes
+    (implies -Silencioso). With no parameters it opens a step-by-step wizard: connection (central server address, with a test button, and
+    detector name), folders and services to watch (the Service Layer nodes found on this machine are ticked), install
+    progress and result. It only collects values, writes
     respuestas.ini and runs B1Monitor.Detector.dll with the Microsoft-signed dotnet.exe from the package's private runtime
     (huella-backend, analizar-cadena, validar, probar-backend, init, alta, install-service): all logic and validation live in
     the assembly. There is NO .exe of our own: the detector runs as a SCHEDULED TASK at machine startup.
@@ -281,7 +282,7 @@ function Invoke-ModoSilencioso {
     finally { Remove-DirectorioTemporalMonitor $temp }
 }
 
-# ---------------------------------------------------------------- ventana unica
+# ---------------------------------------------------------------- ventana (asistente: Connection -> Services -> Installing -> Result)
 
 # Lee la rejilla: servicios -> puerto, y los nodos de Service Layer marcados.
 function Get-SeleccionVentana {
@@ -301,107 +302,118 @@ function Write-RespuestasVentana {
     $s.general.nombre = $c.nombre.Text.Trim()
     $s.general.ruta_instalacion = $c.inst.Text.Trim(); $s.general.ruta_datos = $c.datos.Text.Trim()
     $s.general.api_puerto = $c.api.Text.Trim(); $s.general.ruta_logs_webclient = $c.web.Text.Trim()
-    $s.backend.host = $c.host.Text.Trim(); $s.backend.puerto = $c.bpuerto.Text.Trim(); $s.backend.huella = $script:Huella
+    $direccion = ConvertFrom-DireccionBackend $c.direccion.Text
+    $s.backend.host = $direccion.Host; $s.backend.puerto = $direccion.Puerto; $s.backend.huella = $script:Huella
     $s.backend.codigo = $script:Codigo
     if ($ConSniffer) { $s.general.sniffer = '1' }
     $sel = Get-SeleccionVentana
     $s.nodos_sl.puertos = $sel.Nodos
     $s['servicios'] = $sel.Servicios
-    $ruta = Join-Path $script:temp 'respuestas.ini'
+    # un fichero por llamada: la ventana sigue viva mientras el exe lee el anterior
+    $ruta = Join-Path $script:temp "respuestas-$([guid]::NewGuid().ToString('N')).ini"
     Write-IniMonitor -Ruta $ruta -Secciones $s
     return $ruta
 }
 
-# Lee la huella del certificado del servidor central (confianza en el primer uso: apreton TLS, no envia datos) al salir de la
-# direccion o del puerto. Si la direccion cambia, la huella anterior se descarta.
-function Update-HuellaBackend {
-    $c = $script:c
-    $h = $c.host.Text.Trim(); $p = $c.bpuerto.Text.Trim()
-    if (-not $h -or -not $p) { return }
-    if ("${h}:$p" -eq $script:HuellaDe) { return }
-    $script:HuellaDe = "${h}:$p"
-    $script:v.Aviso.Text = 'Reading the central server certificate...'
-    [System.Windows.Forms.Application]::DoEvents()
-    $res = Invoke-ExeMonitor -Exe $script:ExeValidacion -Argumentos @('huella-backend', '--url', "https://${h}:$p", '--json')
-    $ev = @($res.Eventos | Where-Object { $_.paso -eq 'backend' }) | Select-Object -First 1
-    if ($res.Codigo -eq 0 -and $ev -and $ev.estado -eq 'ok') {
-        $script:Huella = [string]$ev.huella; $script:HuellaMensaje = ''
-    }
-    else {
-        $script:Huella = ''
-        $script:HuellaMensaje = $(if ($ev) { $ev.mensaje } else { 'Could not read the certificate of the central server.' })
-    }
-    $c.huella.Text = $script:Huella
-}
-
-function Reset-HuellaBackend {
-    $script:HuellaDe = ''; $script:Huella = ''; $script:HuellaMensaje = ''
-    $script:c.huella.Text = ''
-}
-
-# Validacion en vivo: una llamada a "validar" del exe y pintado de sus hallazgos junto a cada campo.
+# Una llamada a "validar" del exe y pintado de sus hallazgos. Habilita el boton principal del paso actual y devuelve si se puede seguir:
+# Connection exige la conexion probada y un nombre valido; Services, que no haya ningun error.
 function Invoke-ValidacionVentana {
-    if ($script:Instalando) { return }
+    $paso = $script:Asistente.Indice
+    if ($script:Instalando -or $paso -ge $script:Asistente.Datos) { return $false }
     $ruta = Write-RespuestasVentana
     $res = Invoke-ExeMonitor -Exe $script:ExeValidacion -Argumentos @('validar', '--respuestas', $ruta, '--json')
-    Register-CosteValidacion $res.Milisegundos
+    if ($script:Instalando -or $paso -ne $script:Asistente.Indice) { return $false }
     $r = Update-EstadosValidacion -Eventos $res.Eventos -Etiquetas $script:est -Tema $script:tema
-    # el certificado se rellena solo: se explica en su lugar el error generico de "falta la huella"
-    $et = $script:est['backend.huella']
-    if ($script:Huella) {
-        $et.Text = 'Read from the central server. Install from a trusted network.'
-        $et.ForeColor = Get-ColorNivel $script:tema 'ok'
-    }
-    else {
-        $et.Text = $(if ($script:HuellaMensaje) { $script:HuellaMensaje } else { 'Filled in when you leave the address and port fields.' })
-        $et.ForeColor = Get-ColorNivel $script:tema $(if ($script:HuellaMensaje) { 'error' } else { 'aviso' })
-    }
     foreach ($fila in $script:grid.Rows) {
-        if ($fila.IsNewRow) { continue }
         $campo = $(if ($fila.Tag -eq 'nodo') { "nodos_sl.$($fila.Cells['puerto'].Value)" } else { "servicios.$($fila.Cells['servicio'].Value)" })
-        $ev = @($r.Sueltos | Where-Object { $_.paso -eq $campo }) | Select-Object -First 1
-        $fila.Cells['estado'].Value = $(if ($fila.Cells['usar'].Value -ne $true) { '' } elseif ($ev) { $ev.mensaje } else { '' })
+        # el mismo puerto puede traer un "ok" (numero valido) y un aviso (nadie escucha): manda lo peor
+        $ev = @($r.Sueltos | Where-Object { $_.paso -eq $campo } | Sort-Object { @('error', 'aviso', 'ok').IndexOf([string]$_.estado) }) | Select-Object -First 1
+        $usada = ($fila.Cells['usar'].Value -eq $true)
+        $fila.Cells['estado'].Value = $(if (-not ($usada -and $ev)) { '' } elseif ($ev.estado -eq 'ok') { "$([char]0x2714) Listening" } else { $ev.mensaje })
         if ($ev) { $fila.Cells['estado'].Style.ForeColor = Get-ColorNivel $script:tema $ev.estado }
     }
+    # que la direccion este bien escrita no dice que conecte: eso lo dice "Test connection"
+    if ($script:est['backend.host'].Tag -eq 'ok') { $script:est['backend.host'].Text = '' }
+    $instalado = @($r.Sueltos | Where-Object { $_.paso -eq 'instalacion' -and $_.estado -eq 'error' })
     $otros = @($r.Sueltos | Where-Object { $_.paso -notlike 'servicios.*' -and $_.paso -notlike 'nodos_sl.*' -and $_.estado -ne 'ok' })
     $script:v.Aviso.Text = if ($otros.Count -gt 0) { ($otros | ForEach-Object { $_.mensaje }) -join ' ' } else { '' }
-    $erroresGrid = @($r.Sueltos | Where-Object { $_.estado -eq 'error' }).Count
-    $script:v.BotonPrincipal.Enabled = ($res.Codigo -ne 1 -and $r.Errores -eq 0 -and $erroresGrid -eq 0)
+    if ($paso -eq 0) {
+        $correcto = ($script:ConexionOk -and $instalado.Count -eq 0 -and $script:est['general.nombre'].Tag -ne 'error')
+        if (-not $script:ConexionOk -and -not $script:v.Aviso.Text) { $script:v.Aviso.Text = 'Test the connection to continue.' }
+    }
+    else {
+        $erroresGrid = @($r.Sueltos | Where-Object { $_.estado -eq 'error' }).Count
+        $correcto = ($res.Codigo -ne 1 -and $r.Errores -eq 0 -and $erroresGrid -eq 0)
+    }
+    $script:v.BotonPrincipal.Enabled = $correcto
+    return $correcto
 }
 
+# La direccion cambio: la huella leida y la prueba anterior ya no valen.
+function Reset-ConexionVentana {
+    $script:ConexionOk = $false; $script:Huella = ''
+    $script:resultadoPrueba.Text = ''
+    $script:v.BotonPrincipal.Enabled = $false
+}
+
+# "Test connection": lee la huella del certificado (confianza en el primer uso: apreton TLS, no envia datos) y comprueba con
+# "probar-backend" que el servidor responde y acepta la clave. El resultado se ve debajo del boton.
 function Invoke-ProbarDesdeVentana {
-    $script:v.Aviso.Text = 'Testing the connection to the central server...'
-    [System.Windows.Forms.Application]::DoEvents()
-    $ruta = Write-RespuestasVentana
-    $res = Invoke-ExeMonitor -Exe $script:ExeValidacion -Argumentos @('probar-backend', '--respuestas', $ruta, '--json') -AlEvento { param($e) Add-EventoRegistro $script:v $e }
-    $script:v.Aviso.Text = if ($res.Codigo -eq 0 -or $res.Codigo -eq 3) { 'The central server answers and accepts this detector.' } else { 'Connection test failed. See the log below.' }
+    $et = $script:resultadoPrueba
+    $direccion = ConvertFrom-DireccionBackend $script:c.direccion.Text
+    Reset-ConexionVentana
+    if (-not $direccion.Host) {
+        $et.ForeColor = Get-ColorNivel $script:tema 'error'
+        $et.Text = "$([char]0x2718) Enter the central server address first."
+        return
+    }
+    $script:btnProbar.Enabled = $false; $script:c.direccion.ReadOnly = $true
+    $et.ForeColor = $script:tema.Texto
+    $et.Text = "Testing $($direccion.Host):$($direccion.Puerto)..."
+    $lineas = New-Object System.Collections.ArrayList
+    $ok = $false
+    try {
+        $h = Invoke-ExeMonitor -Exe $script:ExeValidacion -Argumentos @('huella-backend', '--url', "https://$($direccion.Host):$($direccion.Puerto)", '--json')
+        $ev = @($h.Eventos | Where-Object { $_.paso -eq 'backend' }) | Select-Object -First 1
+        if ($h.Codigo -eq 0 -and $ev -and $ev.estado -eq 'ok') {
+            $script:Huella = [string]$ev.huella
+            $ruta = Write-RespuestasVentana
+            $res = Invoke-ExeMonitor -Exe $script:ExeValidacion -Argumentos @('probar-backend', '--respuestas', $ruta, '--json')
+            $ok = ($res.Codigo -eq 0 -or $res.Codigo -eq 3)
+            foreach ($e in @($res.Eventos | Where-Object { $_.estado -ne 'inicio' })) {
+                $marca = switch ($e.estado) { 'ok' { [char]0x2714 } 'aviso' { '!' } default { [char]0x2718 } }
+                [void]$lineas.Add("$marca $($e.mensaje)")
+            }
+        }
+        else {
+            [void]$lineas.Add("$([char]0x2718) $(if ($ev) { $ev.mensaje } elseif ($h.Eventos.Count) { $h.Eventos[0].mensaje } else { 'Could not reach the central server.' })")
+        }
+    }
+    finally { $script:btnProbar.Enabled = $true; $script:c.direccion.ReadOnly = $false }
+    $script:ConexionOk = $ok
+    $et.ForeColor = Get-ColorNivel $script:tema $(if ($ok) { 'ok' } else { 'error' })
+    $et.Text = (@($(if ($ok) { 'Connection OK' } else { 'Connection failed' })) + $lineas) -join "`r`n"
+    [void](Invoke-ValidacionVentana)
 }
 
 function Invoke-InstalarDesdeVentana {
-    $v = $script:v
-    $script:Instalando = $true
-    $v.BotonPrincipal.Enabled = $false
-    $script:btnProbar.Enabled = $false
-    $script:tabla.Enabled = $false
-    $script:grid.Enabled = $false
+    # se vuelve a validar con lo que hay ahora: pudo cambiar un campo despues de la ultima validacion
+    $script:v.BotonPrincipal.Enabled = $false
+    if (-not (Invoke-ValidacionVentana)) { return }
     $ruta = Write-RespuestasVentana
-    $codigo = Invoke-InstalacionDetector -Ini $ruta -Pinta { param($e) Add-EventoRegistro $script:v $e }
-    if ($codigo -eq 0) {
-        $v.Aviso.Text = 'Installed. The detector is running and sends events to the central server.'
-        $v.BotonPrincipal.Text = 'Installed'
-    }
-    else {
-        $v.Aviso.Text = if ($codigo -eq 1) { 'Nothing was installed. See the log.' } else { 'Install failed and was undone. See the log.' }
-        $script:Instalando = $false
-        $script:btnProbar.Enabled = $true
-        $script:tabla.Enabled = $true
-        $script:grid.Enabled = $true
-        Invoke-ValidacionVentana
-    }
+    Invoke-InstalacionAsistente -Accion {
+        param($pinta)
+        $codigo = Invoke-InstalacionDetector -Ini $ruta -Pinta $pinta
+        if ($codigo -eq 0) {
+            return @{ Correcto = $true; Titulo = 'Detector installed'; Detalle = 'The detector is running and sends events to the central server.' }
+        }
+        return @{ Correcto = $false; Titulo = 'Installation failed'
+            Detalle = $(if ($codigo -eq 1) { 'Nothing was installed.' } else { 'The install was undone.' }) + ' Press Back to fix the settings and try again.' }
+    }.GetNewClosure()
 }
 
 function Show-VentanaInstalador {
-    $v = New-VentanaMonitor -Titulo "Install - $script:Producto" -Producto $script:Producto -CarpetaMarca (Join-Path $PSScriptRoot 'branding') -TextoBoton 'Install' -Alto 860
+    $v = New-VentanaMonitor -Titulo "Install - $script:Producto" -Producto $script:Producto -CarpetaMarca (Join-Path $PSScriptRoot 'branding') -TextoBoton 'Next >'
     $tema = $v.Tema
     $ini0 = Get-RespuestaInicial -Ruta $Respuestas
     $val = $ini0.Valores
@@ -409,44 +421,58 @@ function Show-VentanaInstalador {
     $script:ExeValidacion = Copy-ExeATemporal -Exe $script:Exe -Temporal $temp
     # La clave de alta compartida va por defecto: la persona no la escribe.
     $script:Codigo = $(if ($val.backend.codigo) { [string]$val.backend.codigo } elseif ($ClaveAlta) { $ClaveAlta } else { $script:ClaveAltaPorDefecto })
-    $script:Huella = [string]$val.backend.huella; $script:HuellaMensaje = ''; $script:HuellaDe = ''
+    $script:Huella = ''; $script:ConexionOk = $false
     $c = @{}
     $est = @{}
-    $tabla = New-TablaFormulario
 
-    $c.host = New-Object System.Windows.Forms.TextBox; $c.host.Text = $val.backend.host
-    $est['backend.host'] = Add-FilaFormulario $tabla 'Central server address (name or IP)' $c.host $tema 'The machine where the central server is installed.'
-    $c.bpuerto = New-Object System.Windows.Forms.TextBox; $c.bpuerto.Text = $val.backend.puerto
-    $est['backend.puerto'] = Add-FilaFormulario $tabla 'Central server port' $c.bpuerto $tema 'Port set when the central server was installed. Default 8899.'
-    $c.huella = New-Object System.Windows.Forms.TextBox; $c.huella.Text = $script:Huella; $c.huella.ReadOnly = $true
-    $est['backend.huella'] = Add-FilaFormulario $tabla 'Central server certificate' $c.huella $tema 'Filled in automatically. The installer reads it from the central server.'
-    $c.nombre = New-Object System.Windows.Forms.TextBox; $c.nombre.Text = $val.general.nombre
-    $est['general.nombre'] = Add-FilaFormulario $tabla 'Detector name' $c.nombre $tema 'Name shown for this machine on the central server.'
-    $c.web = New-CampoRuta $val.general.ruta_logs_webclient
-    $est['general.ruta_logs_webclient'] = Add-FilaFormulario $tabla 'Web Client logs folder' $c.web.Tag $tema
-    $c.inst = New-CampoRuta $val.general.ruta_instalacion
-    $est['general.ruta_instalacion'] = Add-FilaFormulario $tabla 'Install folder' $c.inst.Tag $tema 'Application files only.'
-    $c.datos = New-CampoRuta $val.general.ruta_datos
-    $est['general.ruta_datos'] = Add-FilaFormulario $tabla 'Data folder' $c.datos.Tag $tema 'Configuration, token and logs.'
+    # Paso 1: conexion. La direccion se pega tal cual la copia el instalador del servidor central (nombre:puerto).
+    $tabla = New-TablaFormulario
+    $c.direccion = New-Object System.Windows.Forms.TextBox
+    if ($val.backend.host) { $c.direccion.Text = "$($val.backend.host):$($val.backend.puerto)" }
+    $est['backend.host'] = Add-FilaFormulario $tabla 'Central server address' $c.direccion $tema 'Paste the address shown at the end of the central server install.'
+    $est['backend.puerto'] = $est['backend.host']
     $pista = New-Object System.Windows.Forms.Label
-    $pista.Text = 'Can grow large (history and logs).'; $pista.AutoSize = $true; $pista.ForeColor = [System.Drawing.SystemColors]::GrayText
+    $pista.Text = "Paste what the central server installer gave you, for example SERVER:8899."; $pista.AutoSize = $true
+    $pista.ForeColor = [System.Drawing.SystemColors]::GrayText
     [void](Add-FilaFormulario $tabla '' $pista $tema)
+    $c.nombre = New-Object System.Windows.Forms.TextBox; $c.nombre.Text = $val.general.nombre
+    $est['general.nombre'] = Add-FilaFormulario $tabla 'Name of this detector' $c.nombre $tema 'Name shown for this machine on the central server.'
+    $btnProbar = New-Boton 'Test connection' 'botonProbar' $tema -Principal
+    $btnProbar.Width = 170
+    [void](Add-FilaFormulario $tabla '' $btnProbar $tema)
+    $btnProbar.Anchor = 'Left'
+    $resultado = New-Object System.Windows.Forms.Label
+    $resultado.Name = 'resultadoPrueba'; $resultado.AutoSize = $true; $resultado.Anchor = 'Left,Right'
+    [void](Add-FilaFormulario $tabla '' $resultado $tema)
+    $pagina1 = New-PaginaAsistente $v
+    $pagina1.Controls.Add($tabla)
+
+    # Paso 2: carpetas y servicios.
+    $carpetas = New-TablaFormulario
+    $c.web = New-CampoRuta $val.general.ruta_logs_webclient
+    $est['general.ruta_logs_webclient'] = Add-FilaFormulario $carpetas 'Web Client logs folder' $c.web.Tag $tema
+    $c.inst = New-CampoRuta $val.general.ruta_instalacion
+    $est['general.ruta_instalacion'] = Add-FilaFormulario $carpetas 'Install folder' $c.inst.Tag $tema 'Application files only.'
+    $c.datos = New-CampoRuta $val.general.ruta_datos
+    $est['general.ruta_datos'] = Add-FilaFormulario $carpetas 'Data folder (can grow large)' $c.datos.Tag $tema 'Configuration, token and logs.'
     $c.api = New-Object System.Windows.Forms.TextBox; $c.api.Text = $val.general.api_puerto
-    $est['general.api_puerto'] = Add-FilaFormulario $tabla 'Local API port (this machine only)' $c.api $tema 'Only this machine can connect to it.'
-    foreach ($k in 'general.ruta_logs', 'general.store_max_events', 'general.nombre_servicio', 'backend.codigo') { $est[$k] = New-Object System.Windows.Forms.Label }
+    $est['general.api_puerto'] = Add-FilaFormulario $carpetas 'Local API port' $c.api $tema 'Only this machine can connect to it.'
+    foreach ($k in 'general.ruta_logs', 'general.store_max_events', 'general.nombre_servicio', 'backend.codigo', 'backend.huella') { $est[$k] = New-Object System.Windows.Forms.Label }
 
     $grid = New-Object System.Windows.Forms.DataGridView
-    $grid.Dock = 'Top'; $grid.Height = 340
-    $grid.AllowUserToAddRows = $false; $grid.AllowUserToDeleteRows = $false; $grid.RowHeadersVisible = $false
-    $grid.AutoSizeColumnsMode = 'Fill'; $grid.SelectionMode = 'CellSelect'
+    $grid.Dock = 'Fill'; $grid.BackgroundColor = $tema.Fondo; $grid.BorderStyle = 'FixedSingle'
+    $grid.AllowUserToAddRows = $false; $grid.AllowUserToDeleteRows = $false; $grid.AllowUserToResizeRows = $false; $grid.RowHeadersVisible = $false
+    $grid.AutoSizeColumnsMode = 'Fill'; $grid.SelectionMode = 'FullRowSelect'
+    $grid.DefaultCellStyle.SelectionBackColor = [System.Drawing.ColorTranslator]::FromHtml('#DCEBF7')
+    $grid.DefaultCellStyle.SelectionForeColor = $tema.Texto
     $colUsar = New-Object System.Windows.Forms.DataGridViewCheckBoxColumn
     $colUsar.Name = 'usar'; $colUsar.HeaderText = 'Watch'; $colUsar.FillWeight = 12
     $colServicio = New-Object System.Windows.Forms.DataGridViewTextBoxColumn
     $colServicio.Name = 'servicio'; $colServicio.HeaderText = 'Service'; $colServicio.ReadOnly = $true; $colServicio.FillWeight = 28
     $colPuerto = New-Object System.Windows.Forms.DataGridViewTextBoxColumn
-    $colPuerto.Name = 'puerto'; $colPuerto.HeaderText = 'Port'; $colPuerto.FillWeight = 16
+    $colPuerto.Name = 'puerto'; $colPuerto.HeaderText = 'Port'; $colPuerto.FillWeight = 14
     $colEstado = New-Object System.Windows.Forms.DataGridViewTextBoxColumn
-    $colEstado.Name = 'estado'; $colEstado.HeaderText = 'Status'; $colEstado.ReadOnly = $true; $colEstado.FillWeight = 44
+    $colEstado.Name = 'estado'; $colEstado.HeaderText = 'Check'; $colEstado.ReadOnly = $true; $colEstado.FillWeight = 46
     [void]$grid.Columns.AddRange([System.Windows.Forms.DataGridViewColumn[]]@($colUsar, $colServicio, $colPuerto, $colEstado))
     $nombres = @($script:Catalogo.Keys) + @($ini0.Servicios.Keys | Where-Object { -not $script:Catalogo.Contains($_) })
     foreach ($n in $nombres) {
@@ -462,45 +488,56 @@ function Show-VentanaInstalador {
         $grid.Rows[$i].Tag = 'nodo'
         $grid.Rows[$i].Cells['puerto'].ReadOnly = $true
     }
-
-    $btnProbar = New-Object System.Windows.Forms.Button
-    $btnProbar.Text = 'Test connection'; $btnProbar.Dock = 'Top'; $btnProbar.Height = 30
-
     $lblServicios = New-Object System.Windows.Forms.Label
-    $lblServicios.Text = $(if ($nodos.Count -gt 0) { "Services to watch. Service Layer nodes found on this machine: $($nodos.Count)." } else { 'Services to watch. No Service Layer nodes found on this machine.' })
-    $lblServicios.Dock = 'Top'; $lblServicios.Height = 24; $lblServicios.Padding = New-Object System.Windows.Forms.Padding 0, 6, 0, 0
+    $lblServicios.Text = "Services to watch. Service Layer nodes found on this machine: $($nodos.Count)."
+    $lblServicios.Dock = 'Top'; $lblServicios.Height = 26; $lblServicios.TextAlign = 'BottomLeft'
+    $pagina2 = New-PaginaAsistente $v -AltoMinimo 480
+    # el que rellena se anade primero (se acopla el ultimo)
+    $pagina2.Controls.Add($grid)
+    $pagina2.Controls.Add($lblServicios)
+    $pagina2.Controls.Add($carpetas)
 
-    $v.Contenido.Controls.Add($btnProbar)
-    $v.Contenido.Controls.Add($grid)
-    $v.Contenido.Controls.Add($lblServicios)
-    $v.Contenido.Controls.Add($tabla)
+    Initialize-Asistente $v @(
+        @{ Nombre = 'Connection'; Panel = $pagina1; Boton = 'Next >' }
+        @{ Nombre = 'Folders and services'; Panel = $pagina2; Boton = 'Install' }
+    )
 
     # Los manejadores son bloques normales (no cierres): leen el estado de la ventana de variables del script.
     $script:c = $c; $script:est = $est; $script:v = $v; $script:temp = $temp; $script:tema = $tema
-    $script:tabla = $tabla; $script:grid = $grid; $script:btnProbar = $btnProbar
+    $script:grid = $grid; $script:btnProbar = $btnProbar; $script:resultadoPrueba = $resultado
 
-    $script:Temporizador = New-TemporizadorValidacion -Accion { Invoke-ValidacionVentana }
-    foreach ($k in 'host', 'bpuerto', 'nombre', 'api') { Register-ValidacionCampo $c[$k] $script:Temporizador }
-    foreach ($k in 'web', 'inst', 'datos') { Register-ValidacionCampo $c[$k] $script:Temporizador }
-    foreach ($k in 'host', 'bpuerto') {
-        $c[$k].Add_TextChanged({ Reset-HuellaBackend })
-        $c[$k].Add_Leave({ Update-HuellaBackend; $script:Temporizador.Stop(); $script:Temporizador.Start() })
+    $script:Temporizador = New-TemporizadorValidacion -Accion { [void](Invoke-ValidacionVentana) }
+    foreach ($k in 'direccion', 'nombre', 'api', 'web', 'inst', 'datos') { Register-ValidacionCampo $c[$k] $script:Temporizador }
+    $c.direccion.Add_TextChanged({ Reset-ConexionVentana })
+    # Intro en la direccion o el nombre = Test connection
+    foreach ($k in 'direccion', 'nombre') {
+        $c[$k].Add_KeyDown({ param($s, $e) if ($e.KeyCode -eq 'Return') { $e.SuppressKeyPress = $true; Invoke-ProbarDesdeVentana } })
     }
     $grid.Add_CurrentCellDirtyStateChanged({ if ($script:grid.IsCurrentCellDirty) { [void]$script:grid.CommitEdit('CurrentCellChange') } })
-    $grid.Add_CellValueChanged({ $script:Temporizador.Stop(); $script:Temporizador.Start() })
+    $grid.Add_CellValueChanged({ param($s, $e) if ($s.Columns[$e.ColumnIndex].Name -ne 'estado') { $script:Temporizador.Stop(); $script:Temporizador.Start() } })
     $btnProbar.Add_Click({ Invoke-ProbarDesdeVentana })
-    $v.BotonPrincipal.Add_Click({ Invoke-InstalarDesdeVentana })
+    $v.BotonPrincipal.Add_Click({
+        switch ($script:Asistente.Indice) {
+            0 { Show-PasoAsistente 1; [void](Invoke-ValidacionVentana) }
+            1 { Invoke-InstalarDesdeVentana }
+            default { Show-PasoAsistente ($script:Asistente.Indice + 1) }
+        }
+    })
+    $v.BotonAtras.Add_Click({
+        Show-PasoAsistente $(if ($script:Asistente.Indice -eq 1) { 0 } else { 1 })
+        [void](Invoke-ValidacionVentana)
+    })
 
     $script:VentanaActiva = $true
     $script:Instalando = $false
+    Show-PasoAsistente 0
     try {
         if ($Captura) {
-            Update-HuellaBackend
-            Invoke-ValidacionVentana
+            if ($c.direccion.Text) { Invoke-ProbarDesdeVentana } else { [void](Invoke-ValidacionVentana) }
             Save-CapturaVentana $v $Captura
             return 0
         }
-        $v.Form.Add_Shown({ Update-HuellaBackend; Invoke-ValidacionVentana })
+        $v.Form.Add_Shown({ [void](Invoke-ValidacionVentana) })
         [void]$v.Form.ShowDialog()
         return 0
     }

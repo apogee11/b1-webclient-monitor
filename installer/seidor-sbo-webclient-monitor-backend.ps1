@@ -5,7 +5,7 @@
 .DESCRIPTION
     Unattended install in ONE command:  .\seidor-sbo-webclient-monitor-backend.ps1 -Silencioso   (defaults: port 8899,
     self-signed certificate, 30-day retention, shared UAT enrollment key). With no parameters it opens a
-    window showing every field. It only collects values, writes respuestas.ini and runs B1Monitor.Backend.dll with the
+    step-by-step wizard (settings, install progress, result). It only collects values, writes respuestas.ini and runs B1Monitor.Backend.dll with the
     Microsoft-signed dotnet.exe from the package's private runtime (validar, init, install-service, cadena): all
     logic and validation live in the assembly. There is NO .exe of our own: the central server runs as a SCHEDULED TASK at
     machine startup (account NT AUTHORITY\LOCAL SERVICE, no administrator rights).
@@ -171,7 +171,7 @@ function Invoke-ModoSilencioso {
     finally { Remove-DirectorioTemporalMonitor $temp }
 }
 
-# ---------------------------------------------------------------- ventana unica
+# ---------------------------------------------------------------- ventana (asistente: Settings -> Installing -> Result)
 
 function Update-VisibilidadPfx {
     $esPfx = ($script:c.cert.SelectedItem -eq 'my own (.pfx)')
@@ -186,53 +186,51 @@ function Write-RespuestasVentana {
     $s.servidor.puerto = $c.puerto.Text.Trim(); $s.servidor.host_publico = $c.host.Text.Trim()
     $s.servidor.certificado = $(if ($c.cert.SelectedItem -eq 'my own (.pfx)') { 'pfx' } else { 'autofirmado' })
     $s.servidor.ruta_pfx = $(if ($c.cert.SelectedItem -eq 'my own (.pfx)') { $c.pfx.Text.Trim() } else { '' })
-    $ruta = Join-Path $script:temp 'respuestas.ini'
+    # un fichero por llamada: la ventana sigue viva mientras el exe lee el anterior
+    $ruta = Join-Path $script:temp "respuestas-$([guid]::NewGuid().ToString('N')).ini"
     Write-IniMonitor -Ruta $ruta -Secciones $s
     return $ruta
 }
 
-# Validacion en vivo: una llamada a "validar" del exe y pintado de sus hallazgos junto a cada campo.
+# Una llamada a "validar" del exe y pintado de sus hallazgos bajo cada campo. Devuelve $true si no hay errores.
 function Invoke-ValidacionVentana {
-    if ($script:Instalando) { return }
+    if ($script:Instalando -or $script:Asistente.Indice -ne 0) { return $false }
     $c = $script:c
     $ruta = Write-RespuestasVentana
     $argumentos = @('validar', '--respuestas', $ruta, '--json')
     $extra = @{}
     if ($c.cert.SelectedItem -eq 'my own (.pfx)') { $argumentos += '--pfx-stdin'; $extra.Entrada = $c.clave.Text }
     $res = Invoke-ExeMonitor -Exe $script:ExeValidacion -Argumentos $argumentos @extra
-    Register-CosteValidacion $res.Milisegundos
+    if ($script:Instalando -or $script:Asistente.Indice -ne 0) { return $false }
     $r = Update-EstadosValidacion -Eventos $res.Eventos -Etiquetas $script:est -Tema $script:tema
     $otros = @($r.Sueltos | Where-Object { $_.estado -ne 'ok' })
     $script:v.Aviso.Text = if ($otros.Count -gt 0) { ($otros | ForEach-Object { $_.mensaje }) -join ' ' } else { '' }
-    $script:v.BotonPrincipal.Enabled = ($res.Codigo -ne 1 -and $r.Errores -eq 0)
+    $correcto = ($res.Codigo -ne 1 -and $r.Errores -eq 0)
+    $script:v.BotonPrincipal.Enabled = $correcto
+    return $correcto
 }
 
 function Invoke-InstalarDesdeVentana {
-    $v = $script:v
-    $script:Instalando = $true
-    $v.BotonPrincipal.Enabled = $false
-    $script:tabla.Enabled = $false
-    try {
-        $ruta = Write-RespuestasVentana
-        $r = Invoke-InstalacionBackend -Ini $ruta -ContrasenaPlano $script:c.clave.Text -Clave $(if ($ClaveAlta) { $ClaveAlta } else { $script:ClaveAltaPorDefecto }) -Pinta { param($e) Add-EventoRegistro $script:v $e }
+    # se vuelve a validar con lo que hay ahora: pudo cambiar un campo despues de la ultima validacion
+    $script:v.BotonPrincipal.Enabled = $false
+    if (-not (Invoke-ValidacionVentana)) { return }
+    $ruta = Write-RespuestasVentana
+    $direccion = "$($script:c.host.Text.Trim()):$($script:c.puerto.Text.Trim())"
+    $contrasena = $script:c.clave.Text
+    Invoke-InstalacionAsistente -Accion {
+        param($pinta)
+        $r = Invoke-InstalacionBackend -Ini $ruta -ContrasenaPlano $contrasena -Clave $(if ($ClaveAlta) { $ClaveAlta } else { $script:ClaveAltaPorDefecto }) -Pinta $pinta
         if ($r.Codigo -eq 0) {
-            $script:txtCadena.Text = "$($script:c.host.Text.Trim()):$($script:c.puerto.Text.Trim())"
-            $script:panelCadena.Visible = $true
-            $v.Aviso.Text = 'Installed. Now install the detector on each SAP server.'
-            $v.BotonPrincipal.Text = 'Installed'
+            return @{ Correcto = $true; Titulo = 'Central server installed'; Copiar = $direccion
+                Detalle = "Web UI: https://$direccion/`r`n`r`nNow install the detector on each SAP server. Copy this address and paste it into ""Central server address"":" }
         }
-        else {
-            $v.Aviso.Text = if ($r.Codigo -eq 1) { 'Nothing was installed. See the log.' } else { 'Install failed and was undone. See the log.' }
-            $script:Instalando = $false
-            $script:tabla.Enabled = $true
-            Invoke-ValidacionVentana
-        }
-    }
-    finally { $script:c.clave.Text = '' }
+        return @{ Correcto = $false; Titulo = 'Installation failed'
+            Detalle = $(if ($r.Codigo -eq 1) { 'Nothing was installed.' } else { 'The install was undone.' }) + ' Press Back to fix the settings and try again.' }
+    }.GetNewClosure()
 }
 
 function Show-VentanaInstalador {
-    $v = New-VentanaMonitor -Titulo "Install - $script:Producto" -Producto $script:Producto -CarpetaMarca (Join-Path $PSScriptRoot 'branding') -TextoBoton 'Install' -Alto 700
+    $v = New-VentanaMonitor -Titulo "Install - $script:Producto" -Producto $script:Producto -CarpetaMarca (Join-Path $PSScriptRoot 'branding') -TextoBoton 'Install'
     $tema = $v.Tema
     $ini0 = Get-RespuestaInicial -Ruta $Respuestas
     $temp = New-DirectorioTemporalMonitor
@@ -241,17 +239,14 @@ function Show-VentanaInstalador {
     $est = @{}
     $tabla = New-TablaFormulario
 
+    $c.host = New-Object System.Windows.Forms.TextBox; $c.host.Text = $ini0.servidor.host_publico
+    $est['servidor.host_publico'] = Add-FilaFormulario $tabla 'Name of this machine' $c.host $tema 'The SAP servers connect to this name. It is also stored in the HTTPS certificate.'
     $c.puerto = New-Object System.Windows.Forms.TextBox; $c.puerto.Text = $ini0.servidor.puerto
     $est['servidor.puerto'] = Add-FilaFormulario $tabla 'HTTPS port' $c.puerto $tema 'Port for the web UI and for detector connections.'
-    $c.host = New-Object System.Windows.Forms.TextBox; $c.host.Text = $ini0.servidor.host_publico
-    $est['servidor.host_publico'] = Add-FilaFormulario $tabla 'Hostname of this machine (reachable from the SAP servers)' $c.host $tema 'The SAP servers connect to this name. It is also stored in the HTTPS certificate.'
     $c.inst = New-CampoRuta $ini0.general.ruta_instalacion
     $est['general.ruta_instalacion'] = Add-FilaFormulario $tabla 'Install folder' $c.inst.Tag $tema 'Application files only.'
     $c.datos = New-CampoRuta $ini0.general.ruta_datos
-    $est['general.ruta_datos'] = Add-FilaFormulario $tabla 'Data folder' $c.datos.Tag $tema 'Database, settings, certificate and logs.'
-    $pista = New-Object System.Windows.Forms.Label
-    $pista.Text = 'Can grow large (history and logs).'; $pista.AutoSize = $true; $pista.ForeColor = [System.Drawing.SystemColors]::GrayText
-    [void](Add-FilaFormulario $tabla '' $pista $tema)
+    $est['general.ruta_datos'] = Add-FilaFormulario $tabla 'Data folder (can grow large)' $c.datos.Tag $tema 'Database, settings, certificate and logs.'
     $est['general.ruta_logs'] = New-Object System.Windows.Forms.Label
     $c.cert = New-Object System.Windows.Forms.ComboBox; $c.cert.DropDownStyle = 'DropDownList'
     [void]$c.cert.Items.AddRange(@('self-signed', 'my own (.pfx)'))
@@ -262,41 +257,33 @@ function Show-VentanaInstalador {
     $c.clave = New-Object System.Windows.Forms.TextBox; $c.clave.UseSystemPasswordChar = $true
     $est['servidor.pfx_contrasena'] = Add-FilaFormulario $tabla '.pfx password' $c.clave $tema
 
-    $panelCadena = New-Object System.Windows.Forms.Panel
-    $panelCadena.Dock = 'Top'; $panelCadena.Height = 118; $panelCadena.Visible = $false
-    $lblCadena = New-Object System.Windows.Forms.Label
-    $lblCadena.Text = 'Enter this address in the detector installer on each SAP server.'
-    $lblCadena.Dock = 'Top'; $lblCadena.Height = 22
-    $txtCadena = New-Object System.Windows.Forms.TextBox
-    $txtCadena.Multiline = $true; $txtCadena.ReadOnly = $true; $txtCadena.Font = $tema.FuenteMono; $txtCadena.Dock = 'Top'; $txtCadena.Height = 56
-    $btnCopiar = New-Object System.Windows.Forms.Button
-    $btnCopiar.Text = 'Copy'; $btnCopiar.Dock = 'Top'; $btnCopiar.Height = 30
-    $btnCopiar.Add_Click({ [System.Windows.Forms.Clipboard]::SetText($txtCadena.Text) }.GetNewClosure())
-    $panelCadena.Controls.AddRange(@($btnCopiar, $txtCadena, $lblCadena))
-
-    $v.Contenido.Controls.Add($panelCadena)
-    $v.Contenido.Controls.Add($tabla)
+    $pagina = New-PaginaAsistente $v
+    $pagina.Controls.Add($tabla)
+    Initialize-Asistente $v @(@{ Nombre = 'Settings'; Panel = $pagina; Boton = 'Install' })
 
     # Los manejadores son bloques normales (no cierres): leen el estado de la ventana de variables del script.
     $script:c = $c; $script:est = $est; $script:v = $v; $script:temp = $temp; $script:tema = $tema
-    $script:tabla = $tabla; $script:txtCadena = $txtCadena; $script:panelCadena = $panelCadena
 
-    $script:Temporizador = New-TemporizadorValidacion -Accion { Invoke-ValidacionVentana }
-    foreach ($k in 'puerto', 'host', 'clave') { Register-ValidacionCampo $c[$k] $script:Temporizador }
-    foreach ($k in 'datos', 'inst', 'pfx') { Register-ValidacionCampo $c[$k] $script:Temporizador }
-    $c.cert.Add_SelectedIndexChanged({ Update-VisibilidadPfx; $script:Temporizador.Stop(); $script:Temporizador.Start() })
-    $v.BotonPrincipal.Add_Click({ Invoke-InstalarDesdeVentana })
+    $script:Temporizador = New-TemporizadorValidacion -Accion { [void](Invoke-ValidacionVentana) }
+    foreach ($k in 'puerto', 'host', 'clave', 'datos', 'inst', 'pfx') { Register-ValidacionCampo $c[$k] $script:Temporizador }
+    $c.cert.Add_SelectedIndexChanged({ Update-VisibilidadPfx; $script:v.BotonPrincipal.Enabled = $false; $script:Temporizador.Stop(); $script:Temporizador.Start() })
+    $v.BotonPrincipal.Add_Click({
+        if ($script:Asistente.Indice -eq 0) { Invoke-InstalarDesdeVentana }
+        else { Show-PasoAsistente ($script:Asistente.Indice + 1) }
+    })
+    $v.BotonAtras.Add_Click({ Show-PasoAsistente 0; [void](Invoke-ValidacionVentana) })
 
     $script:VentanaActiva = $true
     $script:Instalando = $false
     Update-VisibilidadPfx
+    Show-PasoAsistente 0
     try {
         if ($Captura) {
-            Invoke-ValidacionVentana
+            [void](Invoke-ValidacionVentana)
             Save-CapturaVentana $v $Captura
             return 0
         }
-        $v.Form.Add_Shown({ Invoke-ValidacionVentana })
+        $v.Form.Add_Shown({ [void](Invoke-ValidacionVentana) })
         [void]$v.Form.ShowDialog()
         return 0
     }

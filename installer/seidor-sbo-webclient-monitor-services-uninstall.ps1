@@ -74,7 +74,7 @@ function Find-IniInstalacion {
 
 function Show-VentanaDesinstalador {
     param([string]$Ini)
-    $v = New-VentanaMonitor -Titulo "Uninstall - $script:Producto" -Producto $script:Producto -CarpetaMarca (Join-Path $PSScriptRoot 'branding') -TextoBoton 'Uninstall' -Alto 520
+    $v = New-VentanaMonitor -Titulo "Uninstall - $script:Producto" -Producto $script:Producto -CarpetaMarca (Join-Path $PSScriptRoot 'branding') -TextoBoton 'Uninstall' -Subtitulo 'Uninstall' -Alto 520
     $r = Read-IniMonitor -Ruta $Ini
     $texto = New-Object System.Windows.Forms.Label
     $texto.Dock = 'Top'; $texto.AutoSize = $true; $texto.MaximumSize = New-Object System.Drawing.Size 880, 0
@@ -90,7 +90,11 @@ function Show-VentanaDesinstalador {
     $v.BotonPrincipal.Add_Click({
         $script:v.BotonPrincipal.Enabled = $false
         $script:borrar.Enabled = $false
+        $script:v.BotonCerrar.Enabled = $false
+        $script:Instalando = $true
         $codigo = Invoke-DesinstalacionDetector -Ini $script:IniVentana -Purgar $script:borrar.Checked -Pinta { param($e) Add-EventoRegistro $script:v $e }
+        $script:Instalando = $false
+        $script:v.BotonCerrar.Enabled = $true
         $script:v.Aviso.Text = if ($codigo -eq 0) { 'Uninstalled.' } else { 'Uninstall did not finish. See the log.' }
     })
     $script:VentanaActiva = $true

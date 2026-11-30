@@ -102,6 +102,21 @@ public class ContratoExeScriptTests
     }
 
     [Fact]
+    public void La_direccion_que_copia_el_servidor_central_se_pega_tal_cual_en_el_detector()
+    {
+        var (codigo, salida, errores) = PowerShellEjecutor.Ejecutar($$"""
+            . '{{Path.Combine(PowerShellEjecutor.CarpetaInstaladores, "comun.ps1")}}'
+            foreach ($t in 'SRV:18899', 'srv', ' https://srv:9000/ ', '[::1]:7000', 'srv:', '') {
+                $d = ConvertFrom-DireccionBackend $t
+                "$($d.Host)|$($d.Puerto)"
+            }
+            """);
+        Assert.True(codigo == 0, salida + errores);
+        Assert.Equal(["SRV|18899", "srv|8899", "srv|9000", "::1|7000", "srv|", "|8899"],
+            salida.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+    }
+
+    [Fact]
     public void Las_lineas_del_registro_salen_en_ingles()
     {
         var (codigo, salida, errores) = PowerShellEjecutor.Ejecutar($$"""
