@@ -38,8 +38,7 @@ public sealed record RutasBackend(string Instalacion, string Datos, string Logs)
 /// Subcomandos de instalación del backend (PLAN C2, contrato exe-script de §1.3 / ADR 0009). Todos escriben el progreso con
 /// <see cref="SalidaPasos"/> (texto o <c>--json</c>) y devuelven 0 correcto, 1 error de validación (no se hizo nada), 2 error de
 /// ejecución (se deshizo lo posible) o 3 correcto con avisos. Rutas, nombre del servicio y puertos salen siempre del fichero de
-/// respuestas. La contraseña de un .pfx llega por la entrada estándar y nunca llega a la salida. Es lo único que toca el
-/// cortafuegos (una regla de entrada propia) y nunca nada de SAP.
+/// respuestas. Nunca tocan nada de SAP.
 /// </summary>
 public sealed partial class ComandosBackend(EntornoBackend entorno)
 {
@@ -122,10 +121,10 @@ public sealed partial class ComandosBackend(EntornoBackend entorno)
 
     /// <summary>
     /// Valida el fichero y emite los hallazgos que no son «ok» (todos con <paramref name="todos"/>). Además de las reglas del
-    /// validador común: servicio ya instalado, carpetas escribibles, .pfx y contraseña, datos conservados, espacio y tamaños.
+    /// validador común: servicio ya instalado, carpetas escribibles, datos conservados, espacio y tamaños.
     /// Devuelve true si no hay errores.
     /// </summary>
-    private bool ValidarEmitiendo(Respuestas r, SalidaPasos s, bool todos, string? contrasenaPfx = null, bool comprobarPfx = true)
+    private bool ValidarEmitiendo(Respuestas r, SalidaPasos s, bool todos)
     {
         var errores = false;
         void Emitir(Hallazgo h)
@@ -158,10 +157,6 @@ public sealed partial class ComandosBackend(EntornoBackend entorno)
         {
             Emitir(h);
         }
-        if (comprobarPfx && r.ServidorCertificado == Respuestas.Pfx && r.ServidorRutaPfx.Length > 0)
-        {
-            ValidarPfx(r, contrasenaPfx, Emitir);
-        }
         if (ValidadorRespuestas.CarpetaAbsolutaValida(r.RutaDatos) && entorno.Fs.ExisteFichero(RutasBackend.Desde(r).BaseDatos))
         {
             Emitir(Hallazgo.Aviso("datos", $"Existing data found in {r.RutaDatos}. It will be reused. " +
@@ -170,35 +165,10 @@ public sealed partial class ComandosBackend(EntornoBackend entorno)
         return !errores;
     }
 
-    private void ValidarPfx(Respuestas r, string? contrasena, Action<Hallazgo> emitir)
-    {
-        if (!entorno.Fs.ExisteFichero(r.ServidorRutaPfx))
-        {
-            emitir(Hallazgo.Error("servidor.ruta_pfx", $"File not found: {r.ServidorRutaPfx}"));
-            return;
-        }
-        if (contrasena is null)
-        {
-            emitir(Hallazgo.Aviso("servidor.pfx_contrasena", "Password not checked yet."));
-            return;
-        }
-        try
-        {
-            entorno.Certificados.ComprobarPfx(r.ServidorRutaPfx, contrasena);
-            emitir(Hallazgo.Ok("servidor.pfx_contrasena", "The .pfx opens with this password and can be used for HTTPS."));
-        }
-        catch (CertificadoException e)
-        {
-            emitir(Hallazgo.Error(e.Message.StartsWith("The .pfx password", StringComparison.Ordinal) ? "servidor.pfx_contrasena" : "servidor.ruta_pfx", e.Message));
-        }
-    }
-
     /// <summary><c>validar</c>: solo lectura. Errores bloquean (1); avisos no (3).</summary>
     private CodigoSalida Validar(ArgumentosBackend a, Respuestas r, SalidaPasos s)
     {
-        var contrasena = a.PfxStdin ? entorno.LeerEntrada() : null;
-        s.OcultarSecreto(contrasena);
-        ValidarEmitiendo(r, s, todos: true, contrasena);
+        ValidarEmitiendo(r, s, todos: true);
         foreach (var clave in r.ClavesDesconocidas)
         {
             s.Aviso(clave, "Unknown key. Ignored.");
@@ -209,15 +179,7 @@ public sealed partial class ComandosBackend(EntornoBackend entorno)
     /// <summary><c>init</c>: carpetas con ACL restringida, <c>config.json</c>, ajustes y certificado. No escribe nada si hay errores.</summary>
     private CodigoSalida Init(ArgumentosBackend a, Respuestas r, SalidaPasos s)
     {
-        var contrasena = a.PfxStdin ? entorno.LeerEntrada() : null;
-        s.OcultarSecreto(contrasena);
-        if (r.ServidorCertificado == Respuestas.Pfx && string.IsNullOrEmpty(contrasena))
-        {
-            s.Error("servidor.pfx_contrasena", "A .pfx certificate needs its password (--pfx-stdin).");
-            s.Error("init", "Nothing was changed. Fix the errors above.");
-            return CodigoSalida.ErrorValidacion;
-        }
-        if (!ValidarEmitiendo(r, s, todos: false, contrasena))
+        if (!ValidarEmitiendo(r, s, todos: false))
         {
             s.Error("init", "Nothing was changed. Fix the errors above.");
             return CodigoSalida.ErrorValidacion;
@@ -237,7 +199,7 @@ public sealed partial class ComandosBackend(EntornoBackend entorno)
         s.Ok("config", $"Configuration saved. HTTPS port {r.ServidorPuerto.Trim()}. Detectors connect to '{HostPublico(r)}'.");
 
         EscribirAjustes(r, rutas, s);
-        PrepararCertificado(r, rutas, contrasena, s, renovar: false, cuenta: null);
+        PrepararCertificado(r, rutas, s, renovar: false, cuenta: null);
         return s.HuboAviso ? CodigoSalida.CorrectoConAvisos : CodigoSalida.Correcto;
     }
 
@@ -264,48 +226,46 @@ public sealed partial class ComandosBackend(EntornoBackend entorno)
         s.Ok("ajustes", $"History kept for {r.ServidorRetencionDias} days.");
     }
 
-    private void PrepararCertificado(Respuestas r, RutasBackend rutas, string? contrasena, SalidaPasos s, bool renovar, string? cuenta)
+    private void PrepararCertificado(Respuestas r, RutasBackend rutas, SalidaPasos s, bool renovar, string? cuenta)
     {
         var host = HostPublico(r);
         var nombres = IPAddress.TryParse(host.Trim('[', ']'), out _) ? [] : new[] { host };
         var ips = IPAddress.TryParse(host.Trim('[', ']'), out _) ? new[] { host.Trim('[', ']') } : [];
-        s.Inicio("certificado", r.ServidorCertificado == Respuestas.Pfx ? "Importing the .pfx certificate." : "Creating the self-signed certificate.");
-        var (huella, caduca) = r.ServidorCertificado == Respuestas.Pfx
-            ? entorno.Certificados.ImportarPfx(r.ServidorRutaPfx, contrasena ?? "", rutas.Tls, cuenta)
-            : entorno.Certificados.Autofirmado(rutas.Tls, nombres, ips, cuenta, renovar);
-        s.Ok("certificado", $"Certificate ready ({(r.ServidorCertificado == Respuestas.Pfx ? "imported" : "self-signed")}, fingerprint {huella[..16]}..., expires {caduca.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}).");
+        s.Inicio("certificado", "Preparing the self-signed certificate.");
+        var anterior = entorno.Certificados.Estado(rutas.Tls).Huella;
+        var (huella, caduca) = entorno.Certificados.Autofirmado(rutas.Tls, nombres, ips, cuenta, renovar);
+        if (anterior is not null && anterior != huella)
+        {
+            s.Aviso("certificado", "The certificate changed: reinstall every detector and import the new .cer in browsers.");
+        }
+        s.Ok("certificado", $"Certificate ready (self-signed, fingerprint {huella[..16]}..., expires {caduca.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}).");
     }
 
     /// <summary>
     /// <c>cert</c>: sin opciones, muestra el estado del certificado. <c>--renovar</c> genera otro autofirmado (cambia la huella: los
-    /// detectores ya instalados dejan de confiar hasta darse de alta con una cadena nueva); con <c>--pfx-stdin</c> importa el
-    /// .pfx indicado en la ruta de respuestas.
+    /// detectores ya instalados dejan de confiar hasta darse de alta con una cadena nueva). <c>--exportar</c> guarda el
+    /// certificado público en un .cer para importarlo en Windows.
     /// </summary>
     private CodigoSalida Cert(ArgumentosBackend a, Respuestas r, SalidaPasos s)
     {
         var rutas = RutasBackend.Desde(r);
-        var contrasena = a.PfxStdin ? entorno.LeerEntrada() : null;
-        s.OcultarSecreto(contrasena);
         if (!ValidadorRespuestas.CarpetaAbsolutaValida(r.RutaDatos))
         {
             s.Error("general.ruta_datos", "The data folder is not valid.");
             return CodigoSalida.ErrorValidacion;
         }
-        if (a.PfxStdin || a.Renovar)
+        if (a.Renovar)
         {
-            if (a.PfxStdin && (r.ServidorRutaPfx.Length == 0 || string.IsNullOrEmpty(contrasena)))
-            {
-                s.Error("servidor.ruta_pfx", "To import, the answers need the .pfx path and its password on standard input.");
-                return CodigoSalida.ErrorValidacion;
-            }
             var cuenta = entorno.Servicios.Estado(r.NombreServicio) != EstadoServicio.NoExiste ? CuentaServicio(r) : null;
-            r.ServidorCertificado = a.PfxStdin ? Respuestas.Pfx : Respuestas.AutoFirmado;
-            PrepararCertificado(r, rutas, contrasena, s, renovar: a.Renovar, cuenta);
+            PrepararCertificado(r, rutas, s, renovar: true, cuenta);
             if (entorno.Servicios.Estado(r.NombreServicio) != EstadoServicio.NoExiste)
             {
-                s.Aviso("certificado", "Restart the service to use the new certificate. Detectors must be installed again because the fingerprint changed.");
+                s.Aviso("certificado", "Restart the service to use the new certificate.");
             }
-            return s.CodigoValidacion();
+            if (a.Exportar is null)
+            {
+                return s.CodigoValidacion();
+            }
         }
         var estado = entorno.Certificados.Estado(rutas.Tls);
         if (!estado.Existe)
@@ -313,7 +273,12 @@ public sealed partial class ComandosBackend(EntornoBackend entorno)
             s.Error("certificado", $"No certificate in {rutas.Tls}.");
             return CodigoSalida.ErrorEjecucion;
         }
+        if (a.Exportar is { } destino)
+        {
+            entorno.Fs.EscribirTexto(destino, entorno.Certificados.PublicoPem(rutas.Tls));
+            s.Ok("certificado", $"Public certificate saved to {destino}.");
+        }
         s.Ok("certificado", $"SHA-256 fingerprint {estado.Huella}; expires {estado.NotAfter!.Value.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.");
-        return CodigoSalida.Correcto;
+        return s.CodigoValidacion();
     }
 }

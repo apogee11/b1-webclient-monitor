@@ -8,6 +8,9 @@
 # (letras y numeros, sin I, L, O ni U). Quien la conozca y llegue al puerto del servidor central puede dar de alta un detector:
 # es una comodidad de UAT, no un secreto fuerte (ver docs\operations.md, riesgos).
 $script:ClaveAltaPorDefecto = 'SE1D-0RB1-M0N1'
+# Copia PUBLICA del certificado del servidor central. En Program Files porque se importa como raiz de confianza: cualquiera la lee,
+# solo administradores la escriben (en ProgramData un usuario podria crear antes las carpetas y cambiarla).
+$script:CertificadoPublico = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'Seidor\B1WebClientMonitor\Certificate\central-server.cer'
 
 $script:VentanaActiva = $false
 $script:Instalando = $false
@@ -159,7 +162,7 @@ $script:NombresPaso = @{
     logs_webclient = 'Web Client logs'; 'install-service' = 'Service install'; uninstall = 'Uninstall'
     ruta_datos = 'Data folder'; ruta_instalacion = 'Install folder'; ruta_logs = 'Log folder'; ruta_logs_webclient = 'Web Client logs folder'
     api_puerto = 'Local API port'; nombre = 'Detector name'; nombre_servicio = 'Service name'; rol = 'Role'; puerto = 'Port'; host = 'Address'
-    huella = 'Certificate fingerprint'; ruta_pfx = '.pfx file'; pfx_contrasena = '.pfx password'; host_publico = 'Server address'
+    huella = 'Certificate fingerprint'; host_publico = 'Server address'
     retencion_dias = 'History retention'; store_max_events = 'Queue size'
 }
 $script:NombresEstado = @{ inicio = 'start'; ok = 'ok'; aviso = 'warning'; error = 'error' }
@@ -228,11 +231,12 @@ function Get-CarpetaInstalada {
     catch { return $null }
 }
 
-# Con -Reinstalar: se valida ANTES de quitar la instalacion actual. Se ignoran "ya esta instalado" y los puertos (los usa ella).
+# Con -Reinstalar: se valida ANTES de quitar la instalacion actual. Solo se ignoran "ya esta instalado" y "puerto del servidor
+# ocupado" (lo usa ella); un puerto mal escrito si cuenta.
 function Test-AntesDeReinstalar {
     param([string]$Exe, [string]$Ini)
     $res = Invoke-ExeMonitor -Exe $Exe -Argumentos @('validar', '--respuestas', $Ini, '--json')
-    $errores = @($res.Eventos | Where-Object { $_.estado -eq 'error' -and $_.paso -ne 'instalacion' -and $_.paso -notmatch 'puerto' })
+    $errores = @($res.Eventos | Where-Object { $_.estado -eq 'error' -and $_.paso -ne 'instalacion' -and -not ($_.paso -eq 'servidor.puerto' -and $_.mensaje -match 'already in use') })
     foreach ($e in $errores) { Write-EventoPaso $e }
     if ($errores.Count -gt 0) { Write-EventoPaso ([pscustomobject]@{ paso = 'reinstalar'; estado = 'error'; mensaje = 'Nothing was changed.' }) }
     return ($errores.Count -eq 0)
@@ -458,7 +462,8 @@ function New-VentanaMonitor {
 }
 
 # ---------------------------------------------------------------- asistente por pasos
-# Pasos de datos (los pone cada instalador) -> Installing (progreso y registro) -> Result (correcto o error).
+# Pasos de datos (los pone cada instalador) -> Installing (progreso y registro) -> Result (correcto o error) -> pasos finales
+# (opcionales, solo si la instalacion fue bien).
 
 # Panel de un paso. -AltoMinimo hace aparecer la barra de desplazamiento si la ventana es mas baja.
 function New-PaginaAsistente {
@@ -471,9 +476,9 @@ function New-PaginaAsistente {
 }
 
 # Monta el asistente. -Pasos: @{ Nombre; Panel; Boton (texto del boton principal) } en orden. Anade las paginas de progreso y
-# resultado y deja el estado en $script:Asistente.
+# resultado y deja el estado en $script:Asistente. -PasosFinales: mismos campos, van despues del resultado correcto.
 function Initialize-Asistente {
-    param($Ventana, [object[]]$Pasos)
+    param($Ventana, [object[]]$Pasos, [object[]]$PasosFinales = @())
     $tema = $Ventana.Tema
 
     $progreso = New-PaginaAsistente $Ventana
@@ -524,7 +529,7 @@ function Initialize-Asistente {
     $todos = @($Pasos) + @(
         @{ Nombre = 'Installing'; Panel = $progreso; Boton = 'Next >' }
         @{ Nombre = 'Result'; Panel = $resultado; Boton = '' }
-    )
+    ) + @($PasosFinales)
     $script:Asistente = [pscustomobject]@{
         Ventana = $Ventana; Pasos = $todos; Indice = 0; Datos = @($Pasos).Count; Correcto = $false
         Actual = $actual; Barra = $barra; Icono = $icono; Titulo = $titulo; Detalle = $detalle; Copiar = $copiar; Caja = $caja
@@ -540,11 +545,13 @@ function Show-PasoAsistente {
     for ($i = 0; $i -lt $a.Pasos.Count; $i++) { $a.Pasos[$i].Panel.Visible = ($i -eq $Indice) }
     $v.Subtitulo.Text = "Step $($Indice + 1) of $($a.Pasos.Count): $($a.Pasos[$Indice].Nombre)"
     $esResultado = ($Indice -eq $a.Datos + 1)
-    $v.BotonPrincipal.Text = $a.Pasos[$Indice].Boton
-    $v.BotonPrincipal.Visible = -not $esResultado
-    $v.BotonPrincipal.Enabled = $false
+    $esFinal = ($Indice -gt $a.Datos + 1)
+    $sigue = ($esResultado -and $a.Correcto -and $a.Pasos.Count -gt $a.Datos + 2)
+    $v.BotonPrincipal.Text = $(if ($sigue) { 'Next >' } else { $a.Pasos[$Indice].Boton })
+    $v.BotonPrincipal.Visible = (-not $esResultado) -or $sigue
+    $v.BotonPrincipal.Enabled = $sigue -or $esFinal
     $v.BotonAtras.Visible = (($Indice -gt 0 -and $Indice -lt $a.Datos) -or ($esResultado -and -not $a.Correcto))
-    $v.BotonCerrar.Text = $(if ($esResultado) { 'Close' } else { 'Cancel' })
+    $v.BotonCerrar.Text = $(if ($esFinal) { 'Finish' } elseif ($esResultado) { 'Close' } else { 'Cancel' })
     $v.BotonCerrar.Enabled = $true
     $v.Aviso.Text = ''
 }

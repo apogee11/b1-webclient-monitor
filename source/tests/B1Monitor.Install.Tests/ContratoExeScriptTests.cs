@@ -244,7 +244,7 @@ public class ContratoExeScriptTests
     public void Lo_que_se_pasa_por_la_entrada_estandar_llega_al_exe_aunque_PowerShell_anteponga_un_BOM()
     {
         // Regresión de C5: con la consola en UTF-8, Process.StandardInput de Windows PowerShell 5.1 antepone un BOM y el exe
-        // (con la entrada en la página OEM) veía «∩╗┐b1monitor://...» y rechazaba la cadena o la contraseña del .pfx.
+        // (con la entrada en la página OEM) veía «∩╗┐b1monitor://...» y rechazaba la cadena.
         var cadena = "b1monitor://127.0.0.1:18999?v=1&fp=" + new string('a', 64) + "&code=" + Codigo;
         var (codigo, salida, errores) = PowerShellEjecutor.Ejecutar($$"""
             . '{{Path.Combine(PowerShellEjecutor.CarpetaInstaladores, "comun.ps1")}}'

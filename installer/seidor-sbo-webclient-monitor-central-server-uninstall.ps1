@@ -60,6 +60,12 @@ function Invoke-DesinstalacionBackend {
             Remove-PadresVaciosSeidor $rutaInst
             & $Pinta ([pscustomobject]@{ paso = 'archivos'; estado = 'ok'; mensaje = 'Files removed. Other files in the folder were left alone.' })
         }
+        # La copia publica del certificado la puso el instalador (una reinstalacion la repone, aun conservando los datos); las que
+        # haya guardado la persona no se tocan.
+        if (Test-Path -LiteralPath $script:CertificadoPublico) { Remove-Item -LiteralPath $script:CertificadoPublico -Force -ErrorAction SilentlyContinue }
+        $carpetaCert = Split-Path -Parent $script:CertificadoPublico
+        Remove-CarpetaVacia $carpetaCert
+        Remove-PadresVaciosSeidor $carpetaCert
         if ($Purgar) { Remove-PadresVaciosSeidor (Get-IniValor $r 'general' 'ruta_datos') }
         return 0
     }

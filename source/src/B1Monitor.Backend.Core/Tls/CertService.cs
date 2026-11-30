@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
@@ -18,11 +19,10 @@ public sealed class CertificadoException(string mensaje) : Exception(mensaje);
 public sealed record EstadoCertificado(bool Existe, DateTimeOffset? NotAfter, string? Huella);
 
 /// <summary>
-/// Certificado TLS propio del backend (ADR 0005). Guarda <c>servidor.pfx</c> y <c>servidor.pfx.pwd</c> en la carpeta TLS;
-/// la contraseña del pfx es aleatoria (autofirmado) o la del pfx importado y se guarda protegida con DPAPI (ámbito
-/// máquina). La carpeta solo es accesible a SYSTEM, Administradores y, si se indica, la cuenta del servicio.
+/// Certificado TLS propio del backend (ADR 0005), siempre autofirmado. Guarda <c>servidor.pfx</c> y <c>servidor.pfx.pwd</c>
+/// en la carpeta TLS; la contraseña del pfx es aleatoria y se guarda protegida con DPAPI (ámbito máquina). La carpeta solo es accesible a SYSTEM, Administradores y, si se indica, la cuenta del servicio.
 /// </summary>
-public sealed class CertService(IFileSystem? fs = null, Func<DateTimeOffset>? reloj = null)
+public sealed class CertService(IFileSystem? fs = null, Func<DateTimeOffset>? reloj = null, Func<SecurityIdentifier, bool>? duenoFiable = null)
 {
     public const string NombrePfx = "servidor.pfx";
     public const string NombrePwd = "servidor.pfx.pwd";
@@ -34,6 +34,54 @@ public sealed class CertService(IFileSystem? fs = null, Func<DateTimeOffset>? re
     private readonly IFileSystem _fs = fs ?? new FileSystemReal();
     private readonly Func<DateTimeOffset> _reloj = reloj ?? (() => DateTimeOffset.UtcNow);
 
+    private readonly Func<SecurityIdentifier, bool> _duenoFiable = duenoFiable ?? DuenoFiable;
+
+    /// <summary>SYSTEM, Administradores, LOCAL SERVICE (la cuenta del servicio) o quien ejecuta ahora.</summary>
+    private static bool DuenoFiable(SecurityIdentifier sid)
+    {
+        using var yo = WindowsIdentity.GetCurrent();
+        return sid.IsWellKnown(WellKnownSidType.LocalSystemSid) || sid.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid)
+            || sid.IsWellKnown(WellKnownSidType.LocalServiceSid) || sid == yo.User;
+    }
+
+    /// <summary>
+    /// ProgramData deja a cualquier usuario crear antes la carpeta o el par (y la contraseña se puede fabricar: DPAPI de máquina),
+    /// así que si la carpeta o los ficheros no son de un dueño fiable (o son un enlace) se borran sin usarlos.
+    /// </summary>
+    private void QuitarSiNoEsFiable(string dirTls)
+    {
+        var carpeta = new DirectoryInfo(dirTls);
+        if (!carpeta.Exists)
+        {
+            return;
+        }
+        bool Fiable(FileSystemInfo f)
+        {
+            if (f.Attributes.HasFlag(FileAttributes.ReparsePoint))
+            {
+                return false;
+            }
+            FileSystemSecurity acl = f is DirectoryInfo d
+                ? d.GetAccessControl(AccessControlSections.Owner)
+                : ((FileInfo)f).GetAccessControl(AccessControlSections.Owner);
+            return acl.GetOwner(typeof(SecurityIdentifier)) is SecurityIdentifier sid && _duenoFiable(sid);
+        }
+        var carpetaFiable = Fiable(carpeta);
+        var par = new[] { new FileInfo(RutaPfx(dirTls)), new FileInfo(RutaPwd(dirTls)) }.Where(f => f.Exists).ToList();
+        if (carpetaFiable && par.All(Fiable))
+        {
+            return;
+        }
+        if (!carpeta.Attributes.HasFlag(FileAttributes.ReparsePoint))
+        {
+            par.ForEach(f => f.Delete());
+        }
+        if (!carpetaFiable)
+        {
+            carpeta.Delete(); // no recursivo: de un enlace quita solo el enlace; con otros ficheros dentro, falla y no se usa
+        }
+    }
+
     public static string RutaPfx(string dirTls) => Path.Combine(dirTls, NombrePfx);
 
     public static string RutaPwd(string dirTls) => Path.Combine(dirTls, NombrePwd);
@@ -42,7 +90,7 @@ public sealed class CertService(IFileSystem? fs = null, Func<DateTimeOffset>? re
     public static string Huella(X509Certificate2 certificado) => ValidacionTls.Huella(certificado);
 
     /// <summary>
-    /// Genera un autofirmado ECDSA P-256 / SHA-256 de 5 años con SAN (equipo, FQDN, localhost, loopback y lo indicado) y
+    /// Genera un autofirmado ECDSA P-256 / SHA-256 de 5 años con SAN (equipo, FQDN, localhost, loopback, IP locales y lo indicado) y
     /// lo guarda en <paramref name="dirTls"/>, sustituyendo el que hubiera. Devuelve el certificado (sin clave privada).
     /// </summary>
     public X509Certificate2 GenerarAutofirmado(string dirTls, IEnumerable<string>? nombres = null,
@@ -74,6 +122,10 @@ public sealed class CertService(IFileSystem? fs = null, Func<DateTimeOffset>? re
         AnadirDns("localhost");
         AnadirIp(IPAddress.Loopback);
         AnadirIp(IPAddress.IPv6Loopback);
+        foreach (var ip in IpsLocales())
+        {
+            AnadirIp(ip);
+        }
         foreach (var nombre in nombres ?? [])
         {
             AnadirDns(nombre);
@@ -105,53 +157,6 @@ public sealed class CertService(IFileSystem? fs = null, Func<DateTimeOffset>? re
     }
 
     /// <summary>
-    /// Importa un <c>.pfx</c> propio: comprueba contraseña, clave privada, vigencia y uso para servidor TLS; lo copia a
-    /// <paramref name="dirTls"/> y guarda la contraseña con DPAPI. Lanza <see cref="CertificadoException"/> con un mensaje claro.
-    /// </summary>
-    public X509Certificate2 ImportarPfx(string rutaPfx, string contrasena, string dirTls, string? cuentaServicio = null)
-    {
-        var (bytes, publico) = LeerYComprobarPfx(rutaPfx, contrasena);
-        Guardar(dirTls, bytes, contrasena, cuentaServicio);
-        return publico;
-    }
-
-    /// <summary>Comprueba un <c>.pfx</c> (existe, contraseña, clave privada, vigencia y uso de servidor) sin guardar nada. Devuelve su huella SHA-256.</summary>
-    public string ComprobarPfx(string rutaPfx, string contrasena)
-    {
-        var (_, publico) = LeerYComprobarPfx(rutaPfx, contrasena);
-        using (publico)
-        {
-            return Huella(publico);
-        }
-    }
-
-    private (byte[] Bytes, X509Certificate2 Publico) LeerYComprobarPfx(string rutaPfx, string contrasena)
-    {
-        if (!_fs.ExisteFichero(rutaPfx))
-        {
-            throw new CertificadoException($"File '{rutaPfx}' does not exist.");
-        }
-        byte[] bytes;
-        try
-        {
-            bytes = File.ReadAllBytes(rutaPfx);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            throw new CertificadoException($"Cannot read '{rutaPfx}': {e.Message}");
-        }
-
-        using var cert = AbrirPfx(bytes, contrasena, X509KeyStorageFlags.EphemeralKeySet);
-        if (!cert.HasPrivateKey)
-        {
-            throw new CertificadoException("The .pfx does not contain the certificate private key.");
-        }
-        ValidarVigencia(cert);
-        ValidarUsoServidor(cert);
-        return (bytes, X509CertificateLoader.LoadCertificate(cert.RawData));
-    }
-
-    /// <summary>
     /// Carga el certificado guardado, listo para Kestrel. Se usa <c>MachineKeySet</c>: SChannel (que usa Kestrel) no
     /// puede utilizar claves <c>EphemeralKeySet</c> (el handshake falla, comprobado en esta máquina) y una cuenta de
     /// servicio virtual no tiene perfil de usuario, así que la clave se materializa en el almacén de la máquina.
@@ -161,7 +166,7 @@ public sealed class CertService(IFileSystem? fs = null, Func<DateTimeOffset>? re
         var rutaPfx = RutaPfx(dirTls);
         if (!_fs.ExisteFichero(rutaPfx) || !_fs.ExisteFichero(RutaPwd(dirTls)))
         {
-            throw new CertificadoException($"No certificate in '{dirTls}'. Generate one or import a .pfx.");
+            throw new CertificadoException($"No certificate in '{dirTls}'. Generate one.");
         }
         var contrasena = LeerContrasena(dirTls);
         var bytes = File.ReadAllBytes(rutaPfx);
@@ -202,8 +207,8 @@ public sealed class CertService(IFileSystem? fs = null, Func<DateTimeOffset>? re
     }
 
     /// <summary>
-    /// Idempotente: si hay un certificado válido (se abre, tiene clave y no ha caducado) lo reutiliza y su huella no
-    /// cambia al reiniciar; si falta, está dañado o caducó, genera un autofirmado nuevo (otra huella).
+    /// Idempotente: si hay un certificado válido (se abre, tiene clave, es autofirmado, no ha caducado y cubre los nombres
+    /// e IP pedidos) lo reutiliza y su huella no cambia al reiniciar; si no, genera un autofirmado nuevo (otra huella).
     /// </summary>
     public X509Certificate2 AsegurarCertificado(string dirTls, IEnumerable<string>? nombres = null,
         IEnumerable<string>? ips = null, string? cuentaServicio = null)
@@ -211,8 +216,11 @@ public sealed class CertService(IFileSystem? fs = null, Func<DateTimeOffset>? re
         string? motivo = null;
         try
         {
+            QuitarSiNoEsFiable(dirTls);
             var cert = Cargar(dirTls);
-            if (_reloj() < new DateTimeOffset(cert.NotAfter.ToUniversalTime()))
+            if (_reloj() < new DateTimeOffset(cert.NotAfter.ToUniversalTime())
+                && cert.SubjectName.RawData.AsSpan().SequenceEqual(cert.IssuerName.RawData)
+                && (nombres ?? []).Concat(ips ?? []).All(n => cert.MatchesHostname(n.Trim(), allowCommonName: false)))
             {
                 return cert;
             }
@@ -227,7 +235,7 @@ public sealed class CertService(IFileSystem? fs = null, Func<DateTimeOffset>? re
         {
             GenerarAutofirmado(dirTls, nombres, ips, cuentaServicio).Dispose();
         }
-        catch (UnauthorizedAccessException e) when (motivo is not null)
+        catch (Exception e) when (e is UnauthorizedAccessException or IOException && motivo is not null)
         {
             throw new CertificadoException($"Could not load the certificate from '{dirTls}' ({motivo}) and this account cannot generate another ({e.Message}).");
         }
@@ -243,12 +251,13 @@ public sealed class CertService(IFileSystem? fs = null, Func<DateTimeOffset>? re
         }
         catch (Exception e) when (e is FormatException or CryptographicException)
         {
-            throw new CertificadoException("Cannot read the protected certificate password (was it copied from another machine?). Generate or import it again.");
+            throw new CertificadoException("Cannot read the protected certificate password (was it copied from another machine?). Generate it again.");
         }
     }
 
     private void Guardar(string dirTls, byte[] pfx, string contrasena, string? cuentaServicio)
     {
+        QuitarSiNoEsFiable(dirTls); // sobrescribir un fichero ajeno le dejaría su dueño y sus permisos
         PrepararCarpeta(dirTls, cuentaServicio);
         var protegida = ProtectedData.Protect(Encoding.UTF8.GetBytes(contrasena), Entropia, DataProtectionScope.LocalMachine);
         File.WriteAllBytes(RutaPfx(dirTls), pfx);
@@ -289,39 +298,17 @@ public sealed class CertService(IFileSystem? fs = null, Func<DateTimeOffset>? re
         }
         catch (CryptographicException e)
         {
-            throw new CertificadoException(e.Message.Contains("password", StringComparison.OrdinalIgnoreCase)
-                || e.HResult is unchecked((int)0x80070056)
-                    ? "The .pfx password is incorrect."
-                    : $"The file is not a valid .pfx or is damaged (or the password is wrong, or the account cannot use the key store): {e.Message} (0x{e.HResult:X8}).");
+            throw new CertificadoException($"The stored certificate is damaged or the account cannot use the key store: {e.Message} (0x{e.HResult:X8}).");
         }
     }
 
-    private void ValidarVigencia(X509Certificate2 cert)
-    {
-        var ahora = _reloj();
-        if (ahora >= new DateTimeOffset(cert.NotAfter.ToUniversalTime()))
-        {
-            throw new CertificadoException($"The certificate expired on {cert.NotAfter.ToUniversalTime():yyyy-MM-dd}.");
-        }
-        if (ahora < new DateTimeOffset(cert.NotBefore.ToUniversalTime()))
-        {
-            throw new CertificadoException($"The certificate is not valid yet (from {cert.NotBefore.ToUniversalTime():yyyy-MM-dd}).");
-        }
-    }
-
-    private static void ValidarUsoServidor(X509Certificate2 cert)
-    {
-        var eku = cert.Extensions.OfType<X509EnhancedKeyUsageExtension>().FirstOrDefault();
-        if (eku is not null && !eku.EnhancedKeyUsages.Cast<Oid>().Any(o => o.Value == ServerAuth.Value))
-        {
-            throw new CertificadoException("The certificate cannot authenticate a TLS server (the 'serverAuth' usage is missing).");
-        }
-        var uso = cert.Extensions.OfType<X509KeyUsageExtension>().FirstOrDefault();
-        if (uso is not null && (uso.KeyUsages & (X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment | X509KeyUsageFlags.KeyAgreement)) == 0)
-        {
-            throw new CertificadoException("The certificate key usage does not allow server TLS.");
-        }
-    }
+    /// <summary>IP con las que se puede escribir este equipo en el navegador (sin loopback ni link-local).</summary>
+    private static IEnumerable<IPAddress> IpsLocales() =>
+        NetworkInterface.GetAllNetworkInterfaces()
+            .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+            .SelectMany(n => n.GetIPProperties().UnicastAddresses)
+            .Select(u => u.Address)
+            .Where(ip => !ip.IsIPv6LinkLocal && !IPAddress.IsLoopback(ip));
 
     private static string ContrasenaAleatoria() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 

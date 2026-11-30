@@ -1613,7 +1613,7 @@ sap.ui.define(["sap/ui/core/mvc/Controller", "sap/ui/model/json/JSONModel", "../
         duration: 1200
       });
       const copy = txt => {
-        void navigator.clipboard?.writeText(txt).then(() => toast("Copiado"), () => toast("Could not copy"));
+        void navigator.clipboard?.writeText(txt).then(() => toast("Copied"), () => toast("Could not copy"));
       };
       const bodyOf = key => key === "req" ? e.req_body : key === "res" ? e.res_body : e.msg_body;
       body.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", () => copy(b.dataset.copy || "")));

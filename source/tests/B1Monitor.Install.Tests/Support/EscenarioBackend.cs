@@ -5,12 +5,10 @@ using B1Monitor.Common.Sistema.Fakes;
 
 namespace B1Monitor.Install.Tests.Support;
 
-/// <summary>Certificados falsos: recuerdan lo que se «generó» y fallan con una contraseña mala, sin tocar el disco.</summary>
+/// <summary>Certificados falsos: recuerdan lo que se «generó», sin tocar el disco.</summary>
 public sealed class FakeCertificados : ICertificadosBackend
 {
-    public const string ContrasenaBuena = "pfx-buena";
     public static readonly string HuellaAutofirmado = new('a', 64);
-    public static readonly string HuellaPfx = new('b', 64);
 
     private readonly Dictionary<string, (string Huella, DateTimeOffset Caduca)> _estado = new(StringComparer.OrdinalIgnoreCase);
 
@@ -32,16 +30,9 @@ public sealed class FakeCertificados : ICertificadosBackend
         return _estado[dirTls];
     }
 
-    public (string Huella, DateTimeOffset Caduca) ImportarPfx(string rutaPfx, string contrasena, string dirTls, string? cuenta)
-    {
-        Llamadas.Add($"importar {rutaPfx}");
-        ComprobarPfx(rutaPfx, contrasena);
-        _estado[dirTls] = (HuellaPfx, DateTimeOffset.UtcNow.AddYears(2));
-        return _estado[dirTls];
-    }
+    public const string Pem = "-----BEGIN CERTIFICATE-----\nfalso\n-----END CERTIFICATE-----\n";
 
-    public string ComprobarPfx(string rutaPfx, string contrasena) =>
-        contrasena == ContrasenaBuena ? HuellaPfx : throw new CertificadoException("The .pfx password is incorrect.");
+    public string PublicoPem(string dirTls) => Pem;
 
     public void Poner(string dirTls, string huella) => _estado[dirTls] = (huella, DateTimeOffset.UtcNow.AddYears(5));
 }
@@ -90,7 +81,6 @@ public sealed class EscenarioBackend
 
     public RutasBackend Rutas { get; }
 
-    public string? EntradaEstandar { get; set; }
 
     public FakePortProbe Sonda { get; set; } = new();
 
@@ -104,7 +94,6 @@ public sealed class EscenarioBackend
             RutaDatos = @"C:\B1MonitorTest\Backend\Datos",
             RutaLogs = @"C:\B1MonitorTest\Backend\Datos\logs",
             ServidorPuerto = puerto,
-            ServidorCertificado = Respuestas.AutoFirmado,
             ServidorRetencionDias = "7",
             ServidorHostPublico = "srv-central",
         };
@@ -133,7 +122,6 @@ public sealed class EscenarioBackend
         Certificados = Certificados,
         Version = "1.2.3-prueba",
         RutaExeActual = RutaExeActual,
-        LeerEntrada = () => EntradaEstandar,
         IntentosSalud = 3,
         EsperaSalud = TimeSpan.Zero,
         Esperar = (_, _) => Task.CompletedTask,

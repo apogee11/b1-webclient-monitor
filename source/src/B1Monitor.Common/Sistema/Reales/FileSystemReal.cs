@@ -51,6 +51,12 @@ public sealed class FileSystemReal : IFileSystem
                     sid, FileSystemRights.FullControl, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
                     PropagationFlags.None, AccessControlType.Allow));
             }
+            // quien crea una carpeta puede cambiar sus permisos: se la queda Administradores (sin elevar no se puede, ni hace falta)
+            using var yo = WindowsIdentity.GetCurrent();
+            if (new WindowsPrincipal(yo).IsInRole(WindowsBuiltInRole.Administrator))
+            {
+                seguridad.SetOwner(administradores);
+            }
             new DirectoryInfo(ruta).SetAccessControl(seguridad);
         }
         else if (File.Exists(ruta))

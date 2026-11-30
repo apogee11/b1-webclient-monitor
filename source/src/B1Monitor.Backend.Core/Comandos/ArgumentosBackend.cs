@@ -2,7 +2,7 @@ namespace B1Monitor.Backend.Core.Comandos;
 
 /// <summary>
 /// Argumentos de los subcomandos de instalación del backend:
-/// <c>&lt;comando&gt; --respuestas ruta.ini [--json] [--purge] [--pfx-stdin] [--renovar]</c>.
+/// <c>&lt;comando&gt; --respuestas ruta.ini [--json] [--purge] [--renovar] [--exportar ruta.cer]</c>.
 /// (<c>cadena</c> tiene su propio analizador: <see cref="ComandoCadena"/>.)
 /// </summary>
 public sealed class ArgumentosBackend
@@ -17,7 +17,7 @@ public sealed class ArgumentosBackend
     public static readonly IReadOnlyList<string> Comandos = [Init, Validar, Cert, InstallService, Uninstall, Status];
 
     public const string Uso = "<init|validar|cert|install-service|uninstall|status> --respuestas <ruta.ini> [--json] " +
-                              "[--pfx-stdin (init, validar, cert)] [--renovar (cert)] [--purge (uninstall)]";
+                              "[--renovar (cert)] [--exportar <file.cer> (cert)] [--purge (uninstall)]";
 
     public string Comando { get; private set; } = "";
 
@@ -27,10 +27,10 @@ public sealed class ArgumentosBackend
 
     public bool Purge { get; private set; }
 
-    /// <summary>La contraseña del .pfx llega por la entrada estándar (una línea): nunca en un argumento ni en el fichero de respuestas.</summary>
-    public bool PfxStdin { get; private set; }
-
     public bool Renovar { get; private set; }
+
+    /// <summary><c>cert --exportar</c>: fichero .cer donde guardar el certificado público.</summary>
+    public string? Exportar { get; private set; }
 
     public static (ArgumentosBackend? Argumentos, string? Error) Analizar(IReadOnlyList<string> args)
     {
@@ -56,8 +56,12 @@ public sealed class ArgumentosBackend
                 case "--purge":
                     r.Purge = true;
                     break;
-                case "--pfx-stdin":
-                    r.PfxStdin = true;
+                case "--exportar":
+                    if (i + 1 >= args.Count || args[i + 1].StartsWith("--", StringComparison.Ordinal))
+                    {
+                        return (null, "Missing value for --exportar.");
+                    }
+                    r.Exportar = args[++i];
                     break;
                 case "--renovar":
                     r.Renovar = true;

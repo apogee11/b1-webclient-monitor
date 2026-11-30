@@ -144,6 +144,17 @@ public class CertServiceTests
         Assert.NotEqual(CertService.Huella(uno), CertService.Huella(tres));
     }
 
+    // no se puede crear en la prueba un fichero de otro usuario: se simula con un criterio que no acepta al dueño real
+    [Fact]
+    public void AsegurarCertificadoNoReutilizaUnParDeDuenoNoFiable()
+    {
+        using var dir = new CarpetaTemporal();
+        using var ajeno = new CertService().AsegurarCertificado(dir.Tls);
+        var consultas = 0; // se rechaza la primera (la carpeta que ya había); lo creado después se acepta
+        using var nuevo = new CertService(duenoFiable: _ => consultas++ > 0).AsegurarCertificado(dir.Tls);
+        Assert.NotEqual(CertService.Huella(ajeno), CertService.Huella(nuevo));
+    }
+
     [Fact]
     public void AsegurarCertificadoRegeneraSiElPfxEstaDanado()
     {
@@ -163,75 +174,41 @@ public class CertServiceTests
         Assert.Contains("No certificate", e.Message);
     }
 
-    private static string PfxPropio(string carpeta, string contrasena, bool conClave = true, bool serverAuth = true,
-        DateTimeOffset? hasta = null)
+    // lo mismo que hace un navegador con el .cer importado en «Entidades de certificación raíz de confianza»
+    [Fact]
+    public void ImportadoComoRaizValidaLaCadenaYLosNombresDelNavegador()
     {
-        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var req = new CertificateRequest("CN=propio", ecdsa, HashAlgorithmName.SHA256);
-        if (serverAuth)
+        using var dir = new CarpetaTemporal();
+        using var cert = new CertService().GenerarAutofirmado(dir.Tls, ["backend.cliente.local"]);
+        using var publico = X509Certificate2.CreateFromPem(cert.ExportCertificatePem());
+
+        using var cadena = new X509Chain();
+        cadena.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
+        cadena.ChainPolicy.CustomTrustStore.Add(publico);
+        cadena.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+        cadena.ChainPolicy.ApplicationPolicy.Add(new Oid("1.3.6.1.5.5.7.3.1"));
+        Assert.True(cadena.Build(cert), string.Join("; ", cadena.ChainStatus.Select(e => e.StatusInformation)));
+
+        var ips = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
+            .Where(n => n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up)
+            .SelectMany(n => n.GetIPProperties().UnicastAddresses).Select(u => u.Address)
+            .Where(ip => !ip.IsIPv6LinkLocal).Select(ip => ip.ToString());
+        foreach (var nombre in ips.Concat([Environment.MachineName, "localhost", "127.0.0.1", "backend.cliente.local"]))
         {
-            req.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.1")], false));
+            Assert.True(cert.MatchesHostname(nombre, allowCommonName: false), nombre);
         }
-        else
-        {
-            req.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.2")], false));
-        }
-        var ahora = DateTimeOffset.UtcNow;
-        using var cert = req.CreateSelfSigned(ahora.AddYears(-3), hasta ?? ahora.AddYears(1));
-        var ruta = Path.Combine(carpeta, Guid.NewGuid().ToString("N")[..6] + ".pfx");
-        Directory.CreateDirectory(carpeta);
-        File.WriteAllBytes(ruta, conClave ? cert.Export(X509ContentType.Pfx, contrasena) : X509CertificateLoader.LoadCertificate(cert.RawData).Export(X509ContentType.Pfx, contrasena));
-        return ruta;
+        Assert.False(cert.MatchesHostname("otro.cliente.local", allowCommonName: false));
     }
 
     [Fact]
-    public void ImportaUnPfxValidoYGuardaLaContrasenaConDpapi()
+    public void AsegurarCertificadoRegeneraSiNoCubreElNombrePedido()
     {
         using var dir = new CarpetaTemporal();
-        var origen = PfxPropio(dir.Ruta, "Contra-Secreta-123");
         var svc = new CertService();
-        using var importado = svc.ImportarPfx(origen, "Contra-Secreta-123", dir.Tls);
-        using var cargado = svc.Cargar(dir.Tls);
-
-        Assert.Equal(CertService.Huella(importado), CertService.Huella(cargado));
-        Assert.True(cargado.HasPrivateKey);
-        Assert.DoesNotContain("Contra-Secreta-123", File.ReadAllText(CertService.RutaPwd(dir.Tls)));
-        Assert.True(svc.Estado(dir.Tls).Existe);
-    }
-
-    [Fact]
-    public void ImportarConContrasenaErroneaDiceQueEsIncorrecta()
-    {
-        using var dir = new CarpetaTemporal();
-        var origen = PfxPropio(dir.Ruta, "buena");
-        var e = Assert.Throws<CertificadoException>(() => new CertService().ImportarPfx(origen, "mala", dir.Tls));
-        Assert.Contains("password", e.Message);
-        Assert.DoesNotContain("buena", e.Message);
-        Assert.False(Directory.Exists(dir.Tls));
-    }
-
-    [Fact]
-    public void ImportarSinClavePrivadaSeRechaza()
-    {
-        using var dir = new CarpetaTemporal();
-        var origen = PfxPropio(dir.Ruta, "x", conClave: false);
-        var e = Assert.Throws<CertificadoException>(() => new CertService().ImportarPfx(origen, "x", dir.Tls));
-        Assert.Contains("private key", e.Message);
-    }
-
-    [Fact]
-    public void ImportarCaducadoOSinServerAuthSeRechaza()
-    {
-        using var dir = new CarpetaTemporal();
-        var caducado = PfxPropio(dir.Ruta, "x", hasta: DateTimeOffset.UtcNow.AddDays(-2));
-        Assert.Contains("expired", Assert.Throws<CertificadoException>(() => new CertService().ImportarPfx(caducado, "x", dir.Tls)).Message);
-
-        var cliente = PfxPropio(dir.Ruta, "x", serverAuth: false);
-        Assert.Contains("serverAuth", Assert.Throws<CertificadoException>(() => new CertService().ImportarPfx(cliente, "x", dir.Tls)).Message);
-
-        var noPfx = Path.Combine(dir.Ruta, "basura.pfx");
-        File.WriteAllText(noPfx, "no soy un pfx");
-        Assert.Throws<CertificadoException>(() => new CertService().ImportarPfx(noPfx, "x", dir.Tls));
-        Assert.Throws<CertificadoException>(() => new CertService().ImportarPfx(Path.Combine(dir.Ruta, "no.pfx"), "x", dir.Tls));
+        using var uno = svc.AsegurarCertificado(dir.Tls, ["uno.cliente.local"]);
+        using var mismo = svc.AsegurarCertificado(dir.Tls, ["UNO.cliente.local"]);
+        Assert.Equal(CertService.Huella(uno), CertService.Huella(mismo));
+        using var otro = svc.AsegurarCertificado(dir.Tls, ["dos.cliente.local"]);
+        Assert.NotEqual(CertService.Huella(uno), CertService.Huella(otro));
     }
 }

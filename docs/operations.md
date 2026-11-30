@@ -27,7 +27,7 @@ The package contains only managed assemblies plus Microsoft's .NET runtime; the 
 - Downloaded files may be blocked: `Get-ChildItem -Recurse . | Unblock-File`.
 - Run scripts directly from PowerShell: `.\<script>.ps1`.
 - A behavioural antivirus may flag a `dotnet.exe` running from `Program Files\Seidor`, or raw sockets (only with `-ConSniffer`). `verify-install.ps1` checks the runtime signatures.
-- The installers only register the scheduled task and, for the central server, a firewall rule. Task names and folders are validated, so an SAP task or service is never touched.
+- The installers only register the scheduled task; they create no firewall rule. Task names and folders are validated, so an SAP task or service is never touched.
 
 ## Installer options
 
@@ -68,6 +68,18 @@ Options: `--ttl 24h|90m|7d|<seconds>` (10 minutes to 7 days), `--etiqueta <text>
 - Then uninstall the detector deleting its data (`-BorrarDatos`) and reinstall it.
 - To remove a detector for good, revoke it (see Security).
 
+## Trusting the certificate in browsers
+
+The central server always creates its own self-signed certificate; you cannot supply another one. To remove the browser warning, import its public part (`.cer`, no private key) on each computer that opens the web UI: double-click it, **Install Certificate**, **Local Machine**, store **Trusted Root Certification Authorities**. Or, as administrator: `Import-Certificate -FilePath <file>.cer -CertStoreLocation Cert:\LocalMachine\Root`.
+
+Get the file from:
+
+- the last step of the installer wizard (or `-ArchivoCertificado <file>.cer` when unattended);
+- later, the copy on the central server: `C:\Program Files\Seidor\B1WebClientMonitor\Certificate\central-server.cer` (removed on uninstall, restored on reinstall);
+- or, as administrator: `& "<inst>\runtime\dotnet.exe" "<inst>\app\B1Monitor.Backend.dll" cert --respuestas "<inst>\respuestas-instalacion.ini" --exportar C:\path\file.cer`.
+
+The certificate covers the machine name, its full name, `localhost`, the IP addresses the machine had when it was created and the name entered in the installer. Use one of those in the browser.
+
 ## Renewing the certificate
 
 The self-signed certificate lasts 5 years.
@@ -77,7 +89,9 @@ The self-signed certificate lasts 5 years.
 Stop-ScheduledTask SeidorB1MonitorBackend; Start-ScheduledTask SeidorB1MonitorBackend
 ```
 
-The fingerprint changes, so every detector must be reinstalled with `-Reinstalar -Backend https://server:port` to pin the new one.
+The fingerprint changes, so every detector must be reinstalled with `-Reinstalar -Backend https://server:port` to pin the new one, and browsers must import the new certificate (export it again with the `--exportar` command above, which also refreshes the copy if you give its path).
+
+Reinstalling the central server with a name the certificate does not cover, or over a certificate that was not self-signed (older versions), also creates a new certificate, with the same consequences; the installer warns when that happens. A certificate in `tls\` not owned by Administrators, SYSTEM, LOCAL SERVICE or the account running the program is deleted and replaced.
 
 ## Settings
 
@@ -90,7 +104,7 @@ In the UI under **Settings**, or `GET/PUT /api/settings` (`PUT` needs the header
 - **TLS**: self-signed ECDSA P-256 certificate in `<data>\tls\servidor.pfx`; its password is protected with machine DPAPI and the folder is restricted by ACL. TLS 1.2 or later. Detectors accept only that certificate (pinned SHA-256 fingerprint). The detector installer reads the fingerprint on first use, so install from a trusted network.
 - **Registration**: each detector gets its own token; only its hash is stored. Failed attempts are rate limited.
 - **Revoke** a detector: `DELETE /api/detectors/<name>` from the central server itself, with header `X-Monitor: 1`.
-- **No user authentication**: anyone who can reach the port can read the history. Restrict it with the firewall. Changes (settings, delete history, codes, revocation) are accepted only through a loopback `Host` with `X-Monitor: 1`.
+- **No user authentication**: anyone who can reach the port can read the history. Restrict it with the firewall. Settings, alerts and history deletion only require the header `X-Monitor: 1`, so anyone who can reach the port can change them. Issuing codes and revoking detectors are accepted only from the central server itself.
 - **Stored data**: event summaries only, never headers or bodies. Sensitive URL parameters and session ids are masked.
 - **Alert email**: the SMTP password is stored encrypted (machine DPAPI). Host, user, sender and recipients are plain text in the data folder.
 

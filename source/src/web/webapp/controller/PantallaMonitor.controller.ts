@@ -2085,7 +2085,7 @@ export default class PantallaMonitor extends Controller {
 		const toast = (msg: string) => MessageToast.show(msg, { duration: 1200 });
 		const copy = (txt: string) => {
 			void navigator.clipboard?.writeText(txt).then(
-				() => toast("Copiado"),
+				() => toast("Copied"),
 				() => toast("Could not copy")
 			);
 		};

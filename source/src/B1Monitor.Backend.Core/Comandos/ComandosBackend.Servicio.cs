@@ -17,7 +17,7 @@ public sealed partial class ComandosBackend
     /// </summary>
     private async Task<CodigoSalida> InstalarServicioAsync(Respuestas r, SalidaPasos s, CancellationToken ct)
     {
-        if (!ValidarEmitiendo(r, s, todos: false, comprobarPfx: false))
+        if (!ValidarEmitiendo(r, s, todos: false))
         {
             s.Error("install-service", "Nothing was installed. Fix the errors above.");
             return CodigoSalida.ErrorValidacion;

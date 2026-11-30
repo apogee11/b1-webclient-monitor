@@ -91,33 +91,6 @@ public class InstalacionBackendConDoblesTests
         Assert.True(Hay(e, "servidor.retencion_dias", "error"));
     }
 
-    [Fact]
-    public async Task Validar_el_pfx_comprueba_el_fichero_y_la_contrasena_sin_imprimirla()
-    {
-        var e = new EscenarioBackend();
-        e.R.ServidorCertificado = "pfx";
-        e.R.ServidorRutaPfx = @"C:\certs\propio.pfx";
-        e.Guardar();
-        Assert.Equal(1, await e.Ejecutar("validar", "--json"));
-        Assert.True(Hay(e, "servidor.ruta_pfx", "error"));        // no existe
-
-        e = new EscenarioBackend();
-        e.R.ServidorCertificado = "pfx";
-        e.R.ServidorRutaPfx = @"C:\certs\propio.pfx";
-        e.Guardar();
-        e.Fs.TamanosFalsos[e.R.ServidorRutaPfx] = 3000;
-        e.EntradaEstandar = "contrasena-mala-secreta";
-        Assert.Equal(1, await e.Ejecutar("validar", "--json", "--pfx-stdin"));
-        Assert.True(Hay(e, "servidor.pfx_contrasena", "error"));
-        Assert.DoesNotContain("contrasena-mala-secreta", e.Consola.Todo);
-
-        e.Consola.Salida.Clear();
-        e.EntradaEstandar = FakeCertificados.ContrasenaBuena;
-        Assert.Equal(0, await e.Ejecutar("validar", "--json", "--pfx-stdin"));
-        Assert.True(Hay(e, "servidor.pfx_contrasena", "ok"));
-        Assert.DoesNotContain(FakeCertificados.ContrasenaBuena, e.Consola.Todo);
-    }
-
     // ---------------------------------------------------------------- init
 
     [Fact]
@@ -174,22 +147,17 @@ public class InstalacionBackendConDoblesTests
     }
 
     [Fact]
-    public async Task Init_con_pfx_pide_la_contrasena_por_stdin_y_no_la_imprime()
+    public async Task No_se_puede_aportar_otro_certificado_y_cert_exporta_solo_la_parte_publica()
     {
         var e = new EscenarioBackend();
-        e.R.ServidorCertificado = "pfx";
-        e.R.ServidorRutaPfx = @"C:\certs\propio.pfx";
-        e.Guardar();
-        e.Fs.TamanosFalsos[e.R.ServidorRutaPfx] = 3000;
+        Assert.NotEqual(0, await e.Ejecutar("init", "--pfx-stdin"));
+        e.Fs.EscribirTexto(EscenarioBackend.RutaIni, e.Fs.LeerTexto(EscenarioBackend.RutaIni) + "[servidor]\ncertificado=pfx\nruta_pfx=C:\\propio.pfx\n");
+        Assert.True(await e.Ejecutar("init", "--json") is 0 or 3);
+        Assert.StartsWith("autofirmado", e.Certificados.Llamadas.Single());
 
-        Assert.Equal(1, await e.Ejecutar("init", "--json"));            // sin contraseña
-        Assert.False(e.Fs.ExisteFichero(e.Rutas.Config));
-
-        e.EntradaEstandar = FakeCertificados.ContrasenaBuena;
-        Assert.Equal(0, await e.Ejecutar("init", "--json", "--pfx-stdin"));
-        Assert.Contains("importar", e.Certificados.Llamadas.Single());
-        Assert.Equal(FakeCertificados.HuellaPfx, e.Certificados.Estado(e.Rutas.Tls).Huella);
-        Assert.DoesNotContain(FakeCertificados.ContrasenaBuena, e.Consola.Todo);
+        const string destino = @"C:\B1MonitorTest\central.cer";
+        Assert.Equal(0, await e.Ejecutar("cert", "--exportar", destino));
+        Assert.Equal(FakeCertificados.Pem, e.Fs.LeerTexto(destino));
     }
 
     // ---------------------------------------------------------------- install-service

@@ -228,12 +228,9 @@ public class ValidadorRespuestasTests
             RutaDatos = @"C:\B1MonitorTest\Backend\Datos",
             RutaLogs = @"C:\B1MonitorTest\Backend\Datos\logs",
             ServidorPuerto = "18899",
-            ServidorCertificado = Respuestas.AutoFirmado,
             ServidorRetencionDias = "7",
         };
         Assert.Equal(CodigoSalida.Correcto, ValidadorRespuestas.Codigo(ValidadorRespuestas.Validar(b, TodoEscucha)));
-        b.ServidorCertificado = Respuestas.Pfx;
-        Assert.Contains(ValidadorRespuestas.Validar(b, TodoEscucha), x => x.Campo == "servidor.ruta_pfx");
     }
 }
 
@@ -258,8 +255,6 @@ public class RespuestasIniTests
             BackendHuella = new string('a', 64),
             BackendCodigo = "AB12-CD34-EF56",
             ServidorPuerto = "8899",
-            ServidorCertificado = Respuestas.Pfx,
-            ServidorRutaPfx = @"C:\c.pfx",
             ServidorRetencionDias = "7",
             NodosSl = "50001,50002",
         };

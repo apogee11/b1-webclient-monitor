@@ -153,17 +153,6 @@ public static class ValidadorRespuestas
         {
             res.Add(Hallazgo.Error("servidor.host_publico", "Must be a machine name, a DNS name or an IP address (no spaces or slashes)."));
         }
-        switch (r.ServidorCertificado)
-        {
-            case Respuestas.AutoFirmado:
-                break;
-            case Respuestas.Pfx:
-                Requerido(res, "servidor.ruta_pfx", r.ServidorRutaPfx);
-                break;
-            default:
-                res.Add(Hallazgo.Error("servidor.certificado", "The certificate must be 'autofirmado' or 'pfx'."));
-                break;
-        }
         if (!int.TryParse(r.ServidorRetencionDias, out var dias) || dias is < 1 or > 30)
         {
             res.Add(Hallazgo.Error("servidor.retencion_dias", "Must be a number of days between 1 and 30 (the backend allows no more)."));

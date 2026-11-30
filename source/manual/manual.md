@@ -76,7 +76,7 @@ The central server keeps history for **30 days** and up to **1024 MB** by defaul
 .\installer\seidor-sbo-webclient-monitor-central-server.ps1
 ```
 
-The installer opens a three-step wizard: **Settings**, **Installing**, **Result**.
+The installer opens a four-step wizard: **Settings**, **Installing**, **Result**, **Certificate**.
 
 <figure><img src="img-en/central-installer.png" alt="Central server: settings" style="max-width:72%"><figcaption>Central server: settings.</figcaption></figure>
 
@@ -87,9 +87,75 @@ The installer opens a three-step wizard: **Settings**, **Installing**, **Result*
 | **Install folder** | Program files. See section 1. |
 | **Data folder** | History and logs. Choose a disk with free space. |
 
-The installer creates a self-signed certificate; there is nothing to choose. Problems show in red under the field, and **Install** stays disabled until they are fixed. Click **Install**. It takes about 20 seconds. When it finishes, click **Next**. The result step says whether the install worked. Click **Copy** to copy the address (for example `SERVER:8899`): you paste it into each detector installer. Then click **Close**. If the install failed, the result step shows why; click **Back** to try again.
+The installer creates a self-signed certificate; there is nothing to choose. Problems show in red under the field, and **Install** stays disabled until they are fixed. Click **Install**. It takes about 20 seconds. When it finishes, click **Next**. The result step says whether the install worked. Click **Copy** to copy the address (for example `SERVER:8899`): you paste it into each detector installer. Then click **Next** to go to the certificate step. If the install failed, the result step shows why; click **Back** to try again.
 
 <figure><img src="img-en/central-installed.png" alt="Central server: result" style="max-width:72%"><figcaption>Central server: result.</figcaption></figure>
+
+**Step 4 of 4, Certificate.** Save the server certificate (public part only, `.cer`), so that browsers can trust it. The proposed file is `B1Monitor-<computer name>.cer` on the desktop; click **Browse...** to choose another. Click **Save certificate**, then **Finish**. If you skip this step or the save fails, the central server stays installed.
+
+<figure><img src="img-en/central-certificate.png" alt="Central server: certificate saved" style="width:125mm"><figcaption>Central server: certificate saved.</figcaption></figure>
+
+You can copy the certificate later from the central server: `C:\Program Files\Seidor\B1WebClientMonitor\Certificate\central-server.cer`. For an unattended install (`-Silencioso`), add `-ArchivoCertificado <file>.cer` to save it.
+
+<div class="aviso">
+
+If a reinstall changes the certificate, the installer warns you. Then reinstall every detector and import the new `.cer` on every computer that opens the web UI.
+
+</div>
+
+## Trust the certificate
+
+Do this **on the central server and on every other computer that opens the web UI**. It needs administrator rights. Copy the `.cer` file to the computer first. The dialogs follow the Windows language: the screenshots come from a Spanish Windows, and the English names are given below.
+
+<div class="sin-corte">
+
+**1.** Double-click the `.cer` file and click **Install Certificate...**.
+
+<figure><img src="img-en/import-1-certificate.png" alt="Certificate window" style="width:55mm"><figcaption>Certificate window.</figcaption></figure>
+
+</div>
+
+<div class="sin-corte">
+
+**2.** Choose **Local Machine** and click **Next**. Accept the administrator prompt if Windows shows one.
+
+<figure><img src="img-en/import-2-store-location.png" alt="Store location" style="width:72mm"><figcaption>Store location.</figcaption></figure>
+
+</div>
+
+<div class="sin-corte">
+
+**3.** Choose **Place all certificates in the following store**, click **Browse...**, select **Trusted Root Certification Authorities** and click **OK**.
+
+<figure><img src="img-en/import-3-select-store.png" alt="Select certificate store" style="width:40mm"><figcaption>Select certificate store.</figcaption></figure>
+
+</div>
+
+<div class="sin-corte">
+
+**4.** Check that the store is shown and click **Next**.
+
+<figure><img src="img-en/import-4-store-chosen.png" alt="Store chosen" style="width:72mm"><figcaption>Store chosen.</figcaption></figure>
+
+</div>
+
+<div class="sin-corte">
+
+**5.** Click **Finish**.
+
+<figure><img src="img-en/import-5-finish.png" alt="Finish the import" style="width:72mm"><figcaption>Finish the import.</figcaption></figure>
+
+</div>
+
+<div class="sin-corte">
+
+**6.** The message **The import was successful** appears. Click **OK**.
+
+<figure><img src="img-en/import-6-success.png" alt="Import successful" style="width:44mm"><figcaption>Import successful.</figcaption></figure>
+
+</div>
+
+Restart the browser, then open `https://<server name>:8899/` with the computer name of the central server. The certificate covers the computer name, the full name (FQDN), `localhost` and the IP addresses the server had when the certificate was created.
 
 # 3. Install the detector on each SAP server
 
@@ -112,9 +178,13 @@ The installer opens a four-step wizard: **Connection**, **Folders and services**
 
 Click **Test connection**. The result appears under the button. **Next** is enabled only when the connection works.
 
+<div class="sin-corte">
+
 **Step 2, Folders and services.**
 
 <figure><img src="img-en/detector-services.png" alt="Detector: folders and services" style="max-width:72%"><figcaption>Detector: folders and services.</figcaption></figure>
+
+</div>
 
 | Field | What to enter |
 |---|---|
@@ -136,7 +206,7 @@ From the repository folder on each machine:
 
 The last line must read `RESULT: PASSED`. On a SAP server it also checks the connection to the central server. A warning about "No sniffer" is normal.
 
-Open `https://<central server>:8899/` from a browser. The certificate is self-signed, so the browser shows a warning: choose **Advanced**, then **Proceed**. Each SAP server must appear as a detector.
+Open `https://<server name>:8899/` from a browser. Each SAP server must appear as a detector. If the browser shows a certificate warning, check that you imported the certificate (section 2) and used a name it covers.
 
 # 5. Uninstall
 
@@ -144,12 +214,16 @@ Remove the detectors first, the central server last. Removing a detector stops m
 
 Run each uninstaller from its **install folder**. It opens a window. Click **Uninstall**. Tick **Also delete the data folder** only if you want to erase the history and logs. This cannot be undone. Nothing in SAP is changed.
 
+<div class="sin-corte">
+
 **[On each SAP server]**
 
 ```powershell
 cd "C:\Program Files\Seidor\B1WebClientMonitor\Detector"
 .\seidor-sbo-webclient-monitor-services-uninstall.ps1
 ```
+
+</div>
 
 <figure><div style="display:flex;gap:3mm;justify-content:center;align-items:flex-start"><img src="img-en/detector-uninstall.png" alt="Detector uninstall window" style="width:49%"><img src="img-en/central-uninstall.png" alt="Central server uninstall window" style="width:49%"></div><figcaption>Uninstall windows: detector (left) and central server (right).</figcaption></figure>
 

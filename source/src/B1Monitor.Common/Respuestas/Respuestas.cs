@@ -14,7 +14,7 @@ public sealed class RespuestasInvalidasException(string mensaje) : FormatExcepti
 /// [general]    rol=detector|backend, nombre, nombre_servicio, ruta_instalacion, ruta_datos, ruta_logs (opcional: por defecto &lt;ruta_datos&gt;logs),
 ///              api_puerto, ruta_logs_webclient, store_max_events (opcional: 15000), sniffer=0|1 (1 = sniffer con raw sockets, SYSTEM; defecto 0 = modo logs)
 /// [backend]    host, puerto, huella, codigo, modo=cadena|manual, inseguro=0|1   (detector: a dónde empuja y con qué código de alta)
-/// [servidor]   puerto, certificado=autofirmado|pfx, ruta_pfx, retencion_dias, host_publico   (instalador del backend; la contraseña del .pfx va por stdin, nunca aquí)
+/// [servidor]   puerto, retencion_dias, host_publico   (instalador del backend; el certificado es siempre autofirmado)
 /// [servicios]  &lt;servicio&gt;=&lt;puerto&gt;, una línea por servicio vigilado (gate, auth, tcli... servicelayer)
 /// [nodos_sl]   puertos=50001,50002,...             (lista separada por comas, sin rangos)
 /// </code>
@@ -23,8 +23,6 @@ public sealed class Respuestas
 {
     public const string Detector = "detector";
     public const string Backend = "backend";
-    public const string AutoFirmado = "autofirmado";
-    public const string Pfx = "pfx";
     public const string ModoCadena = "cadena";
     public const string ModoManual = "manual";
 
@@ -49,7 +47,7 @@ public sealed class Respuestas
     {
         ["general"] = ["rol", "nombre", "nombre_servicio", "ruta_instalacion", "ruta_datos", "ruta_logs", "api_puerto", "ruta_logs_webclient", "store_max_events", "sniffer"],
         ["backend"] = ["host", "puerto", "huella", "codigo", "modo", "inseguro"],
-        ["servidor"] = ["puerto", "certificado", "ruta_pfx", "retencion_dias", "host_publico"],
+        ["servidor"] = ["puerto", "retencion_dias", "host_publico"],
         ["nodos_sl"] = ["puertos"],
     };
 
@@ -102,8 +100,6 @@ public sealed class Respuestas
 
     // [servidor]
     public string ServidorPuerto { get; set; } = "";
-    public string ServidorCertificado { get; set; } = "";
-    public string ServidorRutaPfx { get; set; } = "";
     public string ServidorRetencionDias { get; set; } = "";
 
     /// <summary>Nombre o IP con el que los detectores llegan a este servidor (va en el certificado y en la cadena de conexión). Vacío = nombre del equipo.</summary>
@@ -181,8 +177,7 @@ public sealed class Respuestas
             ("store_max_events", StoreMaxEvents), ("sniffer", Sniffer)]);
         Seccion(sb, "backend", [("host", BackendHost), ("puerto", BackendPuerto), ("huella", BackendHuella), ("codigo", BackendCodigo),
             ("modo", BackendModo), ("inseguro", BackendInseguro)]);
-        Seccion(sb, "servidor", [("puerto", ServidorPuerto), ("certificado", ServidorCertificado), ("ruta_pfx", ServidorRutaPfx),
-            ("retencion_dias", ServidorRetencionDias), ("host_publico", ServidorHostPublico)]);
+        Seccion(sb, "servidor", [("puerto", ServidorPuerto), ("retencion_dias", ServidorRetencionDias), ("host_publico", ServidorHostPublico)]);
         Seccion(sb, "servicios", Servicios.Select(s => (s.Key, s.Value)));
         Seccion(sb, "nodos_sl", [("puertos", NodosSl)]);
         return sb.ToString();
@@ -216,8 +211,6 @@ public sealed class Respuestas
             case ("backend", "modo"): BackendModo = valor; break;
             case ("backend", "inseguro"): BackendInseguro = valor; break;
             case ("servidor", "puerto"): ServidorPuerto = valor; break;
-            case ("servidor", "certificado"): ServidorCertificado = valor; break;
-            case ("servidor", "ruta_pfx"): ServidorRutaPfx = valor; break;
             case ("servidor", "retencion_dias"): ServidorRetencionDias = valor; break;
             case ("servidor", "host_publico"): ServidorHostPublico = valor; break;
             default: NodosSl = valor; break;

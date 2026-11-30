@@ -26,11 +26,8 @@ public interface ICertificadosBackend
     /// <summary>Reutiliza el autofirmado válido que haya o genera uno (con <paramref name="renovar"/>, siempre uno nuevo). Devuelve (huella, caducidad).</summary>
     (string Huella, DateTimeOffset Caduca) Autofirmado(string dirTls, IEnumerable<string> nombres, IEnumerable<string> ips, string? cuenta, bool renovar);
 
-    /// <summary>Importa un .pfx propio (comprobándolo antes). Lanza <see cref="CertificadoException"/> con un mensaje claro.</summary>
-    (string Huella, DateTimeOffset Caduca) ImportarPfx(string rutaPfx, string contrasena, string dirTls, string? cuenta);
-
-    /// <summary>Comprueba un .pfx sin guardar nada y devuelve su huella.</summary>
-    string ComprobarPfx(string rutaPfx, string contrasena);
+    /// <summary>Solo la parte pública del certificado guardado, en PEM (Windows la importa como .cer). Nunca la clave privada.</summary>
+    string PublicoPem(string dirTls);
 }
 
 public sealed class CertificadosBackendReal(CertService servicio) : ICertificadosBackend
@@ -45,13 +42,11 @@ public sealed class CertificadosBackendReal(CertService servicio) : ICertificado
         return (CertService.Huella(cert), new DateTimeOffset(cert.NotAfter.ToUniversalTime()));
     }
 
-    public (string Huella, DateTimeOffset Caduca) ImportarPfx(string rutaPfx, string contrasena, string dirTls, string? cuenta)
+    public string PublicoPem(string dirTls)
     {
-        using X509Certificate2 cert = servicio.ImportarPfx(rutaPfx, contrasena, dirTls, cuenta);
-        return (CertService.Huella(cert), new DateTimeOffset(cert.NotAfter.ToUniversalTime()));
+        using var cert = servicio.Cargar(dirTls);
+        return cert.ExportCertificatePem() + "\n";
     }
-
-    public string ComprobarPfx(string rutaPfx, string contrasena) => servicio.ComprobarPfx(rutaPfx, contrasena);
 }
 
 /// <summary>Todo lo que los subcomandos del backend necesitan del sistema, inyectable: en producción son las versiones reales, en las pruebas dobles.</summary>
@@ -76,9 +71,6 @@ public sealed class EntornoBackend
 
     /// <summary>Ruta del exe que se está ejecutando (para medir su tamaño en <c>validar</c>).</summary>
     public required string RutaExeActual { get; init; }
-
-    /// <summary>De dónde se lee la contraseña del .pfx (<c>--pfx-stdin</c>): una línea de la entrada estándar.</summary>
-    public Func<string?> LeerEntrada { get; init; } = () => Console.In.ReadLine()?.TrimStart((char)0xFEFF);   // PowerShell 5.1 puede anteponer un BOM UTF-8 a la entrada
 
     /// <summary>Comprobaciones de <c>/api/version</c> tras arrancar el servicio y la espera entre ellas.</summary>
     public int IntentosSalud { get; init; } = 30;
