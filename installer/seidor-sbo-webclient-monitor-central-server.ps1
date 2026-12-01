@@ -1,37 +1,4 @@
 ﻿#Requires -RunAsAdministrator
-<#
-.SYNOPSIS
-    Installs the central server (Backend) of Seidor B1 Web Client Monitor.
-.DESCRIPTION
-    Unattended install in ONE command:  .\seidor-sbo-webclient-monitor-central-server.ps1 -Silencioso   (defaults: port 8899,
-    self-signed certificate, 30-day retention, shared UAT enrollment key). With no parameters it opens a
-    step-by-step wizard (settings, install progress, result, certificate). It only collects values, writes respuestas.ini and runs B1Monitor.Backend.dll with the
-    Microsoft-signed dotnet.exe from the package's private runtime (validar, init, install-service, cadena): all
-    logic and validation live in the assembly. There is NO .exe of our own: the central server runs as a SCHEDULED TASK at
-    machine startup (account NT AUTHORITY\LOCAL SERVICE, no administrator rights).
-    The central server always creates its own self-signed HTTPS certificate. Its public part is left in
-    %ProgramFiles%\Seidor\B1WebClientMonitor\Certificate\central-server.cer: import it in Trusted Root Certification
-    Authorities (Local Computer) on each computer that opens the web UI. Uninstalling removes that copy.
-    If an install already exists it refuses (exit code 1) and points to the uninstall script (or use -Reinstalar).
-.PARAMETER Respuestas
-    .ini file with initial values (with -Silencioso, the values to use). Missing keys take the default value.
-.PARAMETER Silencioso
-    No window: installs from the answers and exits. Exit codes: 0 success, 1 nothing done (validation or already installed), 2 failure (rolled back).
-.PARAMETER ClaveAlta
-    SHARED enrollment key (XXXX-XXXX-XXXX): fixed, reusable, never expires; detectors present it when they install. Defaults
-    to the one defined in comun.ps1 (the same one the detector installer uses). Changing it here means passing the same one
-    when installing each detector. No I, L, O or U.
-.PARAMETER ArchivoCadena
-    With -Silencioso, writes the connection string here instead of printing it to the console.
-.PARAMETER ArchivoCertificado
-    Also saves the server certificate (public part only, .cer) to this file. With the window, it is the proposed file name
-    in the last step. A failed save is reported and does not undo the install.
-.PARAMETER Captura
-    Builds the window, saves a PNG screenshot at that path and exits (window tests; installs nothing).
-.PARAMETER Reinstalar
-    With -Silencioso, if an install with the same service name exists, uninstalls it first KEEPING the data (DB, settings,
-    certificate: the fingerprint does not change) and installs again. Without it, an existing install gives exit code 1 (nothing done).
-#>
 [CmdletBinding()]
 param(
     [string]$Respuestas,
@@ -46,7 +13,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'comun.ps1')
 
 $script:Producto = 'Seidor B1 Web Client Monitor: Central server'
-$script:ExeNombre = 'app\B1Monitor.Backend.dll'      # ensamblado gestionado: se ejecuta con runtime\dotnet.exe (firmado por Microsoft)
+$script:ExeNombre = 'app\B1Monitor.Backend.dll'
 $script:ElementosPaquete = @('app', 'runtime', 'branding', 'comun.ps1')
 $script:ScriptPropio = 'seidor-sbo-webclient-monitor-central-server.ps1'
 $script:ScriptDesinstalar = 'seidor-sbo-webclient-monitor-central-server-uninstall.ps1'
@@ -61,7 +28,7 @@ function Get-ValoresPorDefecto {
             rol = 'backend'; nombre_servicio = 'SeidorB1MonitorBackend'
             ruta_instalacion = (Join-Path $pf 'Seidor\B1WebClientMonitor\ServidorCentral')
             ruta_datos = (Join-Path $pd 'Seidor\B1WebClientMonitor\ServidorCentral')
-            ruta_logs = ''      # empty: logs\ inside the data folder
+            ruta_logs = ''
         }
         servidor = [ordered]@{
             puerto = '8899'; retencion_dias = '30'; host_publico = $env:COMPUTERNAME
@@ -69,7 +36,6 @@ function Get-ValoresPorDefecto {
     }
 }
 
-# Valores por defecto + lo que traiga el .ini de entrada (si lo hay).
 function Get-RespuestaInicial {
     param([string]$Ruta)
     $v = Get-ValoresPorDefecto
@@ -85,14 +51,12 @@ function Get-RespuestaInicial {
     return $v
 }
 
-# Guarda el certificado PUBLICO (.cer, nunca la clave privada) con el exe instalado. Devuelve @{ Correcto; Ruta; Mensaje }; no lanza.
 function Save-CertificadoMonitor {
     param([string]$Exe, [string]$Ini, [string]$Destino)
     try {
         if (-not $Destino.Trim()) { throw 'Enter the file to save to.' }
         $ruta = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destino.Trim())
         if (Test-Path -LiteralPath $ruta -PathType Container) { $ruta = Join-Path $ruta 'central-server.cer' }
-        # con otra extension Windows no lo abre como certificado, y asi no se pisa por error otro fichero
         if ([System.IO.Path]::GetExtension($ruta) -notin '.cer', '.crt') { $ruta += '.cer' }
         $res = Invoke-ExeMonitor -Exe $Exe -Argumentos @('cert', '--respuestas', $Ini, '--exportar', $ruta, '--json')
         if ($res.Codigo -ne 0 -and $res.Codigo -ne 3) { throw (@($res.Eventos | Where-Object { $_.estado -eq 'error' } | ForEach-Object { $_.mensaje }) -join ' ') }
@@ -101,7 +65,6 @@ function Save-CertificadoMonitor {
     catch { return @{ Correcto = $false; Ruta = $null; Mensaje = "Could not save the certificate. $($_.Exception.GetBaseException().Message)" } }
 }
 
-# Deja la copia publica en su sitio conocido. Un fallo es un aviso: la instalacion ya esta hecha.
 function Publish-CertificadoConocido {
     param([string]$Exe, [string]$Ini, [scriptblock]$Pinta)
     try {
@@ -114,8 +77,6 @@ function Publish-CertificadoConocido {
     catch { & $Pinta ([pscustomobject]@{ paso = 'certificado'; estado = 'aviso'; mensaje = $_.Exception.Message }) }
 }
 
-# Ejecuta la instalacion completa con las respuestas ya escritas en $Ini. Devuelve @{ Codigo; Cadena; Exe; Ini } (los dos
-# ultimos, los instalados, solo si fue bien).
 function Invoke-InstalacionBackend {
     param([string]$Ini, [scriptblock]$Pinta, [string]$Clave = $script:ClaveAltaPorDefecto)
     $r = Read-IniMonitor -Ruta $Ini
@@ -125,7 +86,6 @@ function Invoke-InstalacionBackend {
 
     $res = Invoke-ExeMonitor -Exe $exe -Argumentos @('init', '--respuestas', $Ini, '--json') -AlEvento $Pinta
     if ($res.Codigo -eq 1) { return [pscustomobject]@{ Codigo = 1; Cadena = $null } }
-    # el aviso de "el certificado ha cambiado" se repite en la pagina de resultado de la ventana
     $aviso = @($res.Eventos | Where-Object { $_.paso -eq 'certificado' -and $_.estado -eq 'aviso' } | ForEach-Object { $_.mensaje }) -join ' '
     $datosPrevios = $false
     try {
@@ -158,8 +118,6 @@ function Invoke-InstalacionBackend {
         return [pscustomobject]@{ Codigo = 2; Cadena = $null }
     }
 }
-
-# ---------------------------------------------------------------- modo sin ventana
 
 function Invoke-ReinstalarPrevio {
     param($Valores)
@@ -194,7 +152,6 @@ function Invoke-ModoSilencioso {
         Write-IniMonitor -Ruta $ini -Secciones $valores
         if ($Reinstalar) {
             if (-not (Test-AntesDeReinstalar -Exe $script:Exe -Ini $ini)) { return 1 }
-            # la desinstalacion usa la carpeta donde esta instalado, aunque las respuestas nuevas digan otra
             $antes = Get-RespuestaInicial -Ruta $origen
             if ($previa) { $antes.general.ruta_instalacion = $previa }
             $rc = Invoke-ReinstalarPrevio -Valores $antes
@@ -219,20 +176,16 @@ function Invoke-ModoSilencioso {
     finally { Remove-DirectorioTemporalMonitor $temp }
 }
 
-# ---------------------------------------------------------------- ventana (asistente: Settings -> Installing -> Result -> Certificate)
-
 function Write-RespuestasVentana {
     $c = $script:c
     $s = Get-RespuestaInicial -Ruta $Respuestas
     $s.general.ruta_datos = $c.datos.Text.Trim(); $s.general.ruta_instalacion = $c.inst.Text.Trim()
     $s.servidor.puerto = $c.puerto.Text.Trim(); $s.servidor.host_publico = $c.host.Text.Trim()
-    # un fichero por llamada: la ventana sigue viva mientras el exe lee el anterior
     $ruta = Join-Path $script:temp "respuestas-$([guid]::NewGuid().ToString('N')).ini"
     Write-IniMonitor -Ruta $ruta -Secciones $s
     return $ruta
 }
 
-# Una llamada a "validar" del exe y pintado de sus hallazgos bajo cada campo. Devuelve $true si no hay errores.
 function Invoke-ValidacionVentana {
     if ($script:Instalando -or $script:Asistente.Indice -ne 0) { return $false }
     $c = $script:c
@@ -253,13 +206,11 @@ function Invoke-ValidacionVentana {
 }
 
 function Invoke-InstalarDesdeVentana {
-    # se vuelve a validar con lo que hay ahora: pudo cambiar un campo despues de la ultima validacion
     $script:v.BotonPrincipal.Enabled = $false
     if (-not (Invoke-ValidacionVentana)) { return }
-    if ($script:v.Form.DialogResult -eq 'Cancel') { return }   # cerro la ventana mientras se comprobaba
+    if ($script:v.Form.DialogResult -eq 'Cancel') { return }
     $ruta = Write-RespuestasVentana
     $direccion = "$($script:c.host.Text.Trim()):$($script:c.puerto.Text.Trim())"
-    # sin GetNewClosure: un cierre no veria $ClaveAlta ni $script:ClaveAltaPorDefecto (la clave llegaba vacia)
     Invoke-InstalacionAsistente -Accion {
         param($pinta)
         $r = Invoke-InstalacionBackend -Ini $ruta -Clave $(if ($ClaveAlta) { $ClaveAlta } else { $script:ClaveAltaPorDefecto }) -Pinta $pinta
@@ -282,7 +233,6 @@ function Invoke-GuardarCertificadoVentana {
     $script:v.BotonPrincipal.Enabled = $true
 }
 
-# Ultimo paso: guardar el .cer. No usa el dialogo si no se pulsa "Browse...": la caja ya trae un destino valido.
 function New-PaginaCertificado {
     param($Ventana)
     $pagina = New-PaginaAsistente $Ventana -AltoMinimo 330
@@ -300,7 +250,6 @@ function New-PaginaCertificado {
     $examinar.Add_Click({
         $d = New-Object System.Windows.Forms.SaveFileDialog
         $d.Filter = 'Certificate (*.cer)|*.cer'
-        # abre donde apunta la caja; con una ruta mal escrita se queda el dialogo por defecto
         try {
             $texto = $script:cajaCertificado.Text.Trim()
             $d.FileName = [System.IO.Path]::GetFileName($texto)
@@ -326,7 +275,6 @@ function New-PaginaCertificado {
         $l.Dock = 'Top'; $l.AutoSize = $true; $l.MaximumSize = New-Object System.Drawing.Size 760, 0
         $l.Padding = New-Object System.Windows.Forms.Padding 0, 4, 0, 10
     }
-    # en un panel con Dock, el ultimo anadido queda arriba
     $pagina.Controls.AddRange(@($ayuda, $estado, $fila, $explica))
     $pagina.Add_SizeChanged({
         foreach ($l in @($this.Controls | Where-Object { $_ -is [System.Windows.Forms.Label] })) {
@@ -362,7 +310,6 @@ function Show-VentanaInstalador {
     Initialize-Asistente $v @(@{ Nombre = 'Settings'; Panel = $pagina; Boton = 'Install' }) `
         -PasosFinales @(@{ Nombre = 'Certificate'; Panel = (New-PaginaCertificado $v); Boton = 'Save certificate' })
 
-    # Los manejadores son bloques normales (no cierres): leen el estado de la ventana de variables del script.
     $script:c = $c; $script:est = $est; $script:v = $v; $script:temp = $temp; $script:tema = $tema
 
     $script:Temporizador = New-TemporizadorValidacion -Accion { [void](Invoke-ValidacionVentana) }
@@ -383,7 +330,6 @@ function Show-VentanaInstalador {
             Save-CapturaVentana $v $Captura
             return 0
         }
-        # el primer arranque del runtime tarda unos segundos: que se vea que esta comprobando
         $v.Form.Add_Shown({ $script:v.Aviso.Text = 'Checking...'; [void](Invoke-ValidacionVentana) })
         [void]$v.Form.ShowDialog()
         return 0
@@ -396,7 +342,6 @@ function Show-VentanaInstalador {
 }
 
 if (-not (Test-Path -LiteralPath $script:Exe)) {
-    # Desde un clon del repositorio no hay app\ ni runtime\: se compila y se vuelve a lanzar desde el paquete montado.
     $rc = Invoke-DesdeClon -Rol 'backend' -Script $script:ScriptPropio -Scripts @($script:ScriptPropio, $script:ScriptDesinstalar) -Parametros $PSBoundParameters
     if ($null -ne $rc) { exit $rc }
     Write-Error "$script:Exe not found. Run this script from the unzipped package or from a clone of the repository."

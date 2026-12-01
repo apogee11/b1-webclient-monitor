@@ -1,23 +1,9 @@
-﻿# comun.ps1 - biblioteca comun de los scripts de instalacion y desinstalacion. PowerShell 5.1.
-# No se ejecuta sola: cada script la carga con   . (Join-Path $PSScriptRoot 'comun.ps1')
-# Los scripts NO contienen logica de negocio: recogen valores, escriben respuestas.ini, invocan el exe .NET
-# (subcomandos con --json) y pintan lo que devuelve. Toda regla de validacion vive en el exe.
-
-# Clave de alta COMPARTIDA por defecto (UAT): fija, reutilizable y sin caducidad. La usan por igual el instalador del servidor
-# central (que la registra) y el del detector (que la presenta); se cambia con -ClaveAlta en ambos. Formato XXXX-XXXX-XXXX
-# (letras y numeros, sin I, L, O ni U). Quien la conozca y llegue al puerto del servidor central puede dar de alta un detector:
-# es una comodidad de UAT, no un secreto fuerte (ver docs\operations.md, riesgos).
-$script:ClaveAltaPorDefecto = 'SE1D-0RB1-M0N1'
-# Copia PUBLICA del certificado del servidor central. En Program Files porque se importa como raiz de confianza: cualquiera la lee,
-# solo administradores la escriben (en ProgramData un usuario podria crear antes las carpetas y cambiarla).
+﻿$script:ClaveAltaPorDefecto = 'SE1D-0RB1-M0N1'
 $script:CertificadoPublico = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'Seidor\B1WebClientMonitor\Certificate\central-server.cer'
 
 $script:VentanaActiva = $false
 $script:Instalando = $false
 
-# ---------------------------------------------------------------- fichero de respuestas (.ini)
-
-# Lee un .ini en una tabla ordenada seccion -> (clave -> valor). Ignora lineas vacias y comentarios (; #).
 function Read-IniMonitor {
     param([Parameter(Mandatory)][string]$Ruta)
     $res = [ordered]@{}
@@ -38,7 +24,6 @@ function Read-IniMonitor {
     return $res
 }
 
-# Escribe un .ini (UTF-8 sin BOM) desde seccion -> (clave -> valor). Omite las claves vacias y las secciones sin claves.
 function Write-IniMonitor {
     param([Parameter(Mandatory)][string]$Ruta, [Parameter(Mandatory)]$Secciones)
     $sb = New-Object System.Text.StringBuilder
@@ -53,14 +38,12 @@ function Write-IniMonitor {
     [System.IO.File]::WriteAllText($Ruta, $sb.ToString(), (New-Object System.Text.UTF8Encoding $false))
 }
 
-# Devuelve el valor de seccion.clave o '' si no existe.
 function Get-IniValor {
     param($Ini, [string]$Seccion, [string]$Clave)
     if ($Ini.Contains($Seccion) -and $Ini[$Seccion].Contains($Clave)) { return [string]$Ini[$Seccion][$Clave] }
     return ''
 }
 
-# Carpeta temporal propia (en el %TEMP% del administrador). Para respuestas.ini, que puede llevar el codigo de alta.
 function New-DirectorioTemporalMonitor {
     $d = Join-Path ([System.IO.Path]::GetTempPath()) ('seidor-monitor-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $d | Out-Null
@@ -72,18 +55,12 @@ function Remove-DirectorioTemporalMonitor {
     if ($Ruta -and (Test-Path -LiteralPath $Ruta)) { Remove-Item -LiteralPath $Ruta -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
-# ---------------------------------------------------------------- invocacion del exe (contrato --json)
-
 function ConvertTo-ArgumentoProceso {
     param([string]$Texto)
     if ($Texto.Length -gt 0 -and $Texto -notmatch '[\s"]') { return $Texto }
     return '"' + ($Texto -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1') + '"'
 }
 
-# Ejecuta un subcomando del exe y devuelve @{ Codigo; Eventos; Errores; Milisegundos }.
-# Cada linea de stdout es un objeto {"paso","estado","mensaje"} (estado: inicio|ok|aviso|error); una linea que no sea JSON
-# se trata como un evento ok. -Entrada se escribe en la entrada estandar (secretos: nunca van en argumentos ni en ficheros).
-# -AlEvento recibe cada evento nada mas llegar (para pintar el progreso en la ventana o la consola).
 function Invoke-ExeMonitor {
     [CmdletBinding()]
     param(
@@ -92,7 +69,6 @@ function Invoke-ExeMonitor {
         [string]$Entrada,
         [scriptblock]$AlEvento
     )
-    # El producto no tiene .exe propio: -Exe es el ensamblado (B1Monitor.X.dll) y se ejecuta con el dotnet.exe firmado por Microsoft.
     if ($Exe.EndsWith('.dll', [System.StringComparison]::OrdinalIgnoreCase)) {
         $Argumentos = @($Exe) + $Argumentos
         $Exe = Get-LanzadorApp $Exe
@@ -110,7 +86,6 @@ function Invoke-ExeMonitor {
     $psi.StandardErrorEncoding = [System.Text.Encoding]::UTF8
     $p = [System.Diagnostics.Process]::Start($psi)
     try {
-        # bytes UTF-8 directos: el StreamWriter de PowerShell 5.1 usa la pagina de la consola y estropea n con tilde, euro...
         if ($PSBoundParameters.ContainsKey('Entrada')) {
             $bytes = (New-Object System.Text.UTF8Encoding $false).GetBytes($Entrada + "`n")
             $p.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
@@ -120,7 +95,6 @@ function Invoke-ExeMonitor {
         $eventos = New-Object System.Collections.ArrayList
         while ($true) {
             $lectura = $p.StandardOutput.ReadLineAsync()
-            # con ventana, se sigue atendiendo al raton mientras el exe trabaja
             while ($script:VentanaActiva -and -not $lectura.IsCompleted) {
                 [System.Windows.Forms.Application]::DoEvents()
                 Start-Sleep -Milliseconds 15
@@ -152,7 +126,6 @@ function Invoke-ExeMonitor {
     }
 }
 
-# Nombres en ingles de los pasos y campos que emite el exe (el contrato --json sigue usando los nombres internos).
 $script:NombresPaso = @{
     alta = 'Registration'; ajustes = 'Settings'; api = 'Local API'; arranque = 'Startup'; backend = 'Central server'; cadena = 'Connection string'
     carpetas = 'Folders'; certificado = 'Certificate'; codigo = 'Registration key'; cola = 'Event queue'; conexion = 'Connection'; config = 'Config'
@@ -167,7 +140,6 @@ $script:NombresPaso = @{
 }
 $script:NombresEstado = @{ inicio = 'start'; ok = 'ok'; aviso = 'warning'; error = 'error' }
 
-# Texto de un evento para el registro: [estado] Nombre del paso: mensaje (todo en ingles).
 function Format-EventoPaso {
     param($Evento)
     $p = [string]$Evento.paso
@@ -181,15 +153,12 @@ function Format-EventoPaso {
     return ('[{0}] {1}: {2}' -f $estado, $nombre, $Evento.mensaje)
 }
 
-# Pinta un evento en la consola (modo sin ventana).
 function Write-EventoPaso {
     param($Evento)
     $color = switch ($Evento.estado) { 'ok' { 'Green' } 'aviso' { 'Yellow' } 'error' { 'Red' } default { 'Gray' } }
     Write-Host (Format-EventoPaso $Evento) -ForegroundColor $color
 }
 
-# dotnet.exe con el que se ejecuta un ensamblado del producto: el runtime privado que lleva el paquete (<raiz>\runtime\dotnet.exe,
-# con el ensamblado en <raiz>\app\). Solo si no existe (desarrollo, sin paquete) se usa el dotnet.exe del PATH.
 function Get-LanzadorApp {
     param([Parameter(Mandatory)][string]$Dll)
     $raiz = Split-Path -Parent (Split-Path -Parent $Dll)
@@ -200,13 +169,11 @@ function Get-LanzadorApp {
     throw "Runtime not found ($privado) and no dotnet.exe on PATH. The package is incomplete."
 }
 
-# ¿Existe la tarea programada del producto? (los "servicios" del producto son tareas del Programador de tareas.)
 function Test-TareaProgramada {
     param([Parameter(Mandatory)][string]$Nombre)
     return ((Get-EstadoTarea $Nombre) -ne 'NoExiste')
 }
 
-# Estado de la tarea: 'NoExiste', 'Ejecutando' u 'Otro' (lista, deshabilitada...). Independiente del idioma de Windows.
 function Get-EstadoTarea {
     param([Parameter(Mandatory)][string]$Nombre)
     try {
@@ -219,7 +186,6 @@ function Get-EstadoTarea {
     catch { return 'NoExiste' }
 }
 
-# Carpeta de instalacion de la tarea ya registrada (su accion es <carpeta>\runtime\dotnet.exe), o $null.
 function Get-CarpetaInstalada {
     param([Parameter(Mandatory)][string]$Nombre)
     try {
@@ -231,8 +197,6 @@ function Get-CarpetaInstalada {
     catch { return $null }
 }
 
-# Con -Reinstalar: se valida ANTES de quitar la instalacion actual. Solo se ignoran "ya esta instalado" y "puerto del servidor
-# ocupado" (lo usa ella); un puerto mal escrito si cuenta.
 function Test-AntesDeReinstalar {
     param([string]$Exe, [string]$Ini)
     $res = Invoke-ExeMonitor -Exe $Exe -Argumentos @('validar', '--respuestas', $Ini, '--json')
@@ -242,7 +206,6 @@ function Test-AntesDeReinstalar {
     return ($errores.Count -eq 0)
 }
 
-# Borra la carpeta solo si esta vacia (Remove-Item sin -Recurse sobre una con contenido pide confirmacion y se queda colgado).
 function Remove-CarpetaVacia {
     param([string]$Ruta)
     if (-not $Ruta -or -not (Test-Path -LiteralPath $Ruta)) { return }
@@ -250,8 +213,6 @@ function Remove-CarpetaVacia {
     Remove-Item -LiteralPath $Ruta -Force -ErrorAction SilentlyContinue
 }
 
-# Quita, si estan VACIAS, las carpetas "B1WebClientMonitor" y "Seidor" que quedan por encima de una ruta del producto (la
-# desinstalacion no deja carpetas huerfanas). Nunca borra nada que tenga contenido.
 function Remove-PadresVaciosSeidor {
     param([string]$Ruta)
     if (-not $Ruta) { return }
@@ -264,8 +225,6 @@ function Remove-PadresVaciosSeidor {
     }
 }
 
-# Copia el ensamblado a una carpeta temporal. Con un .dll no se copia nada: el ensamblado y el runtime solo se LEEN al validar
-# (no hay ningun .exe propio que bloquear), asi que se usa donde esta.
 function Copy-ExeATemporal {
     param([Parameter(Mandatory)][string]$Exe, [Parameter(Mandatory)][string]$Temporal)
     if ($Exe.EndsWith('.dll', [System.StringComparison]::OrdinalIgnoreCase)) { return $Exe }
@@ -274,7 +233,6 @@ function Copy-ExeATemporal {
     return $destino
 }
 
-# Copia ficheros y carpetas del paquete a la carpeta de instalacion (solo copia: no decide nada).
 function Copy-ElementosPaquete {
     param([Parameter(Mandatory)][string]$Origen, [Parameter(Mandatory)][string]$Destino, [Parameter(Mandatory)][string[]]$Elementos)
     foreach ($e in $Elementos) {
@@ -283,7 +241,6 @@ function Copy-ElementosPaquete {
     }
 }
 
-# "nombre:puerto" (lo que copia el instalador del servidor central), tambien "https://nombre:puerto/" o solo el nombre (8899).
 function ConvertFrom-DireccionBackend {
     param([string]$Texto)
     $t = ([string]$Texto).Trim() -replace '^https?://', '' -replace '/.*$', ''
@@ -292,10 +249,6 @@ function ConvertFrom-DireccionBackend {
     elseif ($t -match '^([^:]*):([^:]*)$') { $nombre = $Matches[1]; $puerto = $Matches[2] }
     return [pscustomobject]@{ Host = $nombre; Puerto = $puerto }
 }
-
-# ---------------------------------------------------------------- validacion en vivo
-
-# ---------------------------------------------------------------- tema y ventana base (WinForms)
 
 function Get-TemaMonitor {
     param([string]$CarpetaMarca)
@@ -329,7 +282,6 @@ function Get-TemaMonitor {
     }
 }
 
-# Estilo de boton plano con respuesta al raton (iluminado al pasar, mas oscuro al pulsar). -Principal usa el color de acento.
 function Set-EstiloBoton {
     param([System.Windows.Forms.Button]$Boton, $Tema, [switch]$Principal)
     $Boton.FlatStyle = 'Flat'
@@ -349,7 +301,6 @@ function Set-EstiloBoton {
     }
     $Boton.BackColor = $fondo
     $Boton.ForeColor = $letra
-    # Un boton plano deshabilitado conserva su color: se pinta gris para que se vea que no se puede pulsar.
     $Boton.Add_EnabledChanged({
         if ($this.Enabled) { $this.BackColor = $fondo; $this.ForeColor = $letra }
         else { $this.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#E4E7EB') }
@@ -366,9 +317,6 @@ function New-Boton {
     return $b
 }
 
-# Crea la ventana: cabecera (nombre del producto y subtitulo), zona de contenido, barra de botones y registro.
-# Devuelve @{ Form; Tema; Subtitulo; Contenido; Registro; BotonAtras; BotonPrincipal; BotonCerrar; Aviso }.
-# Mientras $script:Instalando es $true la ventana no se puede cerrar.
 function New-VentanaMonitor {
     param(
         [Parameter(Mandatory)][string]$Titulo,
@@ -461,11 +409,6 @@ function New-VentanaMonitor {
     }
 }
 
-# ---------------------------------------------------------------- asistente por pasos
-# Pasos de datos (los pone cada instalador) -> Installing (progreso y registro) -> Result (correcto o error) -> pasos finales
-# (opcionales, solo si la instalacion fue bien).
-
-# Panel de un paso. -AltoMinimo hace aparecer la barra de desplazamiento si la ventana es mas baja.
 function New-PaginaAsistente {
     param($Ventana, [int]$AltoMinimo = 0)
     $p = New-Object System.Windows.Forms.Panel
@@ -475,8 +418,6 @@ function New-PaginaAsistente {
     return $p
 }
 
-# Monta el asistente. -Pasos: @{ Nombre; Panel; Boton (texto del boton principal) } en orden. Anade las paginas de progreso y
-# resultado y deja el estado en $script:Asistente. -PasosFinales: mismos campos, van despues del resultado correcto.
 function Initialize-Asistente {
     param($Ventana, [object[]]$Pasos, [object[]]$PasosFinales = @())
     $tema = $Ventana.Tema
@@ -523,7 +464,6 @@ function Initialize-Asistente {
     $resultado.Controls.Add($detalle)
     $resultado.Controls.Add($titulo)
     $resultado.Controls.Add($icono)
-    # El texto largo se ajusta al ancho de la ventana.
     $resultado.Add_SizeChanged({ $detalle.MaximumSize = New-Object System.Drawing.Size ([Math]::Max(200, $this.ClientSize.Width - 8)), 0 }.GetNewClosure())
 
     $todos = @($Pasos) + @(
@@ -537,7 +477,6 @@ function Initialize-Asistente {
     }
 }
 
-# Muestra el paso $Indice (desde 0). El boton principal queda deshabilitado en los pasos de datos hasta que se validen.
 function Show-PasoAsistente {
     param([int]$Indice)
     $a = $script:Asistente; $v = $a.Ventana
@@ -556,8 +495,6 @@ function Show-PasoAsistente {
     $v.Aviso.Text = ''
 }
 
-# Pasa a "Installing", ejecuta $Accion (recibe el bloque que pinta cada evento; devuelve @{ Correcto; Titulo; Detalle; Copiar })
-# y prepara la pagina de resultado. "Next >" se habilita al terminar.
 function Invoke-InstalacionAsistente {
     param([scriptblock]$Accion)
     $a = $script:Asistente; $v = $a.Ventana
@@ -594,7 +531,6 @@ function Invoke-InstalacionAsistente {
     $v.BotonPrincipal.Enabled = $true
 }
 
-# Anade una linea al registro de la ventana.
 function Add-RegistroVentana {
     param($Ventana, [string]$Texto)
     $Ventana.Registro.AppendText($Texto + "`r`n")
@@ -606,14 +542,11 @@ function Add-EventoRegistro {
     Add-RegistroVentana $Ventana (Format-EventoPaso $Evento)
 }
 
-# Color de un nivel (ok|aviso|error) segun el tema.
 function Get-ColorNivel {
     param($Tema, [string]$Nivel)
     switch ($Nivel) { 'error' { return $Tema.Error } 'aviso' { return $Tema.Aviso } default { return $Tema.Correcto } }
 }
 
-# Aplica los eventos de un validar a las etiquetas de estado de los campos (clave = campo del exe, p. ej. 'servidor.puerto').
-# Devuelve @{ Errores; Avisos; Sueltos } donde Sueltos son los eventos sin campo asociado (instalacion...).
 function Update-EstadosValidacion {
     param($Eventos, [hashtable]$Etiquetas, $Tema)
     foreach ($k in $Etiquetas.Keys) { $Etiquetas[$k].Text = ''; $Etiquetas[$k].Tag = $null }
@@ -634,7 +567,6 @@ function Update-EstadosValidacion {
     return [pscustomobject]@{ Errores = $errores; Avisos = $avisos; Sueltos = $sueltos }
 }
 
-# Aplica una funcion de validacion con un pequeno retardo (varias teclas seguidas = una sola llamada al exe).
 function New-TemporizadorValidacion {
     param([scriptblock]$Accion, [int]$Retardo = 350)
     $t = New-Object System.Windows.Forms.Timer
@@ -644,14 +576,12 @@ function New-TemporizadorValidacion {
     return $t
 }
 
-# Enlaza un campo con la validacion: mientras se escribe (con retardo) y al salir del campo.
 function Register-ValidacionCampo {
     param([System.Windows.Forms.Control]$Control, $Temporizador)
     $Control.Add_TextChanged({ $Temporizador.Stop(); $Temporizador.Start() }.GetNewClosure())
     $Control.Add_Leave({ $Temporizador.Stop(); $Temporizador.Start() }.GetNewClosure())
 }
 
-# Fila de formulario (rotulo | control) y, debajo del control, su mensaje de validacion. Devuelve la etiqueta del mensaje.
 function Add-FilaFormulario {
     param(
         [Parameter(Mandatory)][System.Windows.Forms.TableLayoutPanel]$Tabla,
@@ -684,7 +614,6 @@ function Add-FilaFormulario {
     return $estado
 }
 
-# Tabla de dos columnas lista para Add-FilaFormulario.
 function New-TablaFormulario {
     $t = New-Object System.Windows.Forms.TableLayoutPanel
     $t.Dock = 'Top'
@@ -698,7 +627,6 @@ function New-TablaFormulario {
     return $t
 }
 
-# Guarda una captura de la ventana (sin mostrarla) en un PNG. Sirve para las pruebas automaticas de la ventana.
 function Save-CapturaVentana {
     param($Ventana, [string]$Ruta)
     $f = $Ventana.Form
@@ -714,8 +642,6 @@ function Save-CapturaVentana {
     finally { $bmp.Dispose(); $f.Hide() }
 }
 
-# Campo de ruta: caja de texto con un boton «...» que abre el selector de carpeta (o de fichero con -Filtro). Devuelve la caja.
-# El panel que contiene ambos va en la propiedad Tag de la caja (para anadirlo a una fila del formulario).
 function New-CampoRuta {
     param([string]$Valor, [string]$Filtro, [string]$Descripcion = 'Choose a folder')
     $panel = New-Object System.Windows.Forms.Panel
@@ -751,7 +677,6 @@ function New-CampoRuta {
     return $caja
 }
 
-# Texto en claro de una SecureString (solo para pasarlo por la entrada estandar del exe; nunca se escribe en disco ni en el registro).
 function ConvertTo-TextoPlano {
     param([System.Security.SecureString]$Segura)
     if ($null -eq $Segura) { return $null }
@@ -760,12 +685,6 @@ function ConvertTo-TextoPlano {
     finally { [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
 }
 
-# ---------------------------------------------------------------- ejecucion desde un clon del repositorio
-
-# Si el script se lanzo desde un clon (sin app\ al lado, pero con release\ en la raiz), monta un paquete con lo ya compilado de
-# release\ (source\build\build-release.ps1) en artifacts\paquete-<rol> y vuelve a lanzar desde ahi el mismo script con los
-# mismos parametros. No compila nada: los servidores no necesitan SDK ni Node.
-# Devuelve $null si no es un clon; si lo es, el codigo de salida.
 function Invoke-DesdeClon {
     param([Parameter(Mandatory)][string]$Rol, [Parameter(Mandatory)][string]$Script, [Parameter(Mandatory)][string[]]$Scripts, [hashtable]$Parametros = @{})
     $raiz = Split-Path -Parent $PSScriptRoot

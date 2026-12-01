@@ -1,38 +1,4 @@
 ﻿#Requires -RunAsAdministrator
-<#
-.SYNOPSIS
-    Checks, after install (or at any time), that the Backend and/or Detector of Seidor B1 Web Client Monitor work.
-.DESCRIPTION
-    Built for agents and automation: no questions, read-only (changes nothing, spends no enrollment codes), a readable summary
-    with one [OK]/[WARN]/[FAIL] line per check, and an exit code:
-        0  all good (WARN does not fail)        1  some check failed        2  nothing to verify / invalid arguments
-    Reads the respuestas-instalacion.ini each installer left (paths, ports, service name) and checks:
-      Backend : scheduled task running (and its dotnet.exe process), port listening, GET /api/status, /api/version, UI at / (dist), /api/docs,
-                served certificate fingerprint.
-      Detector: scheduled task running (and its dotnet.exe process), local API /api/health, the assembly 'status' (push to
-                backend: last successful send), no drops, and the MODE: in log mode (default) the task runs as
-                LOCAL SERVICE (not SYSTEM or administrator), opens no raw sockets (/api/status: sniffer=false, no sockets) and follows the
-                Web Client perf-trace logs; with the sniffer it requires SYSTEM and at least one open socket. It does not require
-                Administrator or SYSTEM from the DETECTOR in log mode (this script does run as Administrator because it reads the task and the token).
-      Both    : the product has NO .exe of its own (it runs with the Microsoft-signed dotnet.exe of the private runtime): it checks
-                that in the install folder the only .exe is runtime\dotnet.exe and that every native executable carries a valid
-                Microsoft signature.
-    Without -Rol it verifies whatever is installed in the default paths (or the ones given).
-.PARAMETER Rol
-    auto (default) | backend | detector | ambos.
-.PARAMETER RespuestasBackend
-    Path of the Backend respuestas-instalacion.ini. Default: <Program Files>\Seidor\B1WebClientMonitor\ServidorCentral\respuestas-instalacion.ini
-.PARAMETER RespuestasDetector
-    Same for the Detector. Default: <Program Files>\Seidor\B1WebClientMonitor\Detector\respuestas-instalacion.ini
-.PARAMETER EsperarSegundos
-    Maximum time (default 90) to wait for the detector->backend push to be active before calling it failed.
-.PARAMETER SinEmpuje
-    Does not require the detector to have already sent events to the backend (only that the service and its local API answer).
-.PARAMETER Json
-    In addition to the summary, writes a final JSON line {ok, fallos, avisos, comprobaciones[]}.
-.EXAMPLE
-    powershell -NoProfile -ExecutionPolicy Bypass -File .\verify-install.ps1 -Rol ambos ; echo $LASTEXITCODE
-#>
 [CmdletBinding()]
 param(
     [ValidateSet('auto', 'backend', 'detector', 'ambos')][string]$Rol = 'auto',
@@ -69,7 +35,6 @@ function Read-Ini {
     return $r
 }
 
-# GET with a timeout. The Backend certificate is self-signed and queried over loopback: it is accepted and its fingerprint recorded.
 $script:Huella = $null
 function Invoke-Get {
     param([string]$Url, [hashtable]$Cabeceras = @{}, [int]$TimeoutMs = 8000)
@@ -123,7 +88,6 @@ function Get-EstadoTarea {
     catch { return $null }
 }
 
-# Los "servicios" del producto son tareas programadas que lanzan runtime\dotnet.exe con el ensamblado del producto.
 function Test-ServicioEnEjecucion {
     param([string]$Nombre, [string]$Etiqueta, [string]$Inst, [string]$Dll)
     $t = Get-EstadoTarea $Nombre
@@ -132,7 +96,6 @@ function Test-ServicioEnEjecucion {
     if ($xml -notmatch '<BootTrigger>') { Add-Chequeo 'WARN' "$Etiqueta/task" "The task $Nombre has no machine-startup trigger." }
     if ($t.State -ne 4) { Add-Chequeo 'FAIL' "$Etiqueta/task" "$Nombre is in state $($t.State) (expected 4 = running). Last result: $($t.LastTaskResult)."; return $false }
     Add-Chequeo 'OK' "$Etiqueta/task" "$Nombre running (starts with the machine)."
-    # el proceso: dotnet.exe del runtime privado ejecutando el ensamblado del producto
     $nombreDll = Split-Path $Dll -Leaf
     $proc = @(Get-CimInstance Win32_Process -Filter "Name='dotnet.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($nombreDll) })
     if ($proc.Count -eq 0) { Add-Chequeo 'FAIL' "$Etiqueta/process" "No dotnet.exe is running $nombreDll."; return $false }
@@ -142,12 +105,10 @@ function Test-ServicioEnEjecucion {
     return $true
 }
 
-# Solo ejecutables firmados por Microsoft (dotnet.exe) y ningun .exe propio en la instalacion.
 function Test-FirmasInstalacion {
     param([string]$Inst, [string]$Etiqueta)
     $fallo = $false
     $exes = @(Get-ChildItem -LiteralPath $Inst -Recurse -File -Filter *.exe -ErrorAction SilentlyContinue)
-    # se compara por el final de la ruta: con rutas cortas 8.3 (ADMINI~1) FullName sale con el nombre largo y no empieza por $Inst
     $ajenos = @($exes | Where-Object { -not $_.FullName.EndsWith('\runtime\dotnet.exe', [StringComparison]::OrdinalIgnoreCase) -and $_.Name -ne 'createdump.exe' })
     if ($ajenos.Count -gt 0) { Add-Chequeo 'FAIL' "$Etiqueta/exe" ("Unexpected executables: " + (($ajenos | ForEach-Object { $_.FullName }) -join ', ')); $fallo = $true }
     $dn = Join-Path $Inst 'runtime\dotnet.exe'
@@ -163,7 +124,6 @@ function Test-FirmasInstalacion {
     return (-not $fallo)
 }
 
-# ------------------------------------------------------------------------------------------ Backend
 function Test-Backend {
     param([string]$IniRuta)
     $i = Read-Ini $IniRuta
@@ -192,7 +152,6 @@ function Test-Backend {
     if ($inst -and (Test-Path -LiteralPath (Join-Path $inst 'app\dist\index.html'))) { Add-Chequeo 'OK' 'backend/dist' 'app\dist\index.html present in the install.' } else { Add-Chequeo 'FAIL' 'backend/dist' "$inst\app\dist\index.html is missing."; $ok = $false }
     if ($datos -and (Test-Path -LiteralPath (Join-Path $datos 'arranque-error.log'))) { Add-Chequeo 'WARN' 'backend/startup' "$datos\arranque-error.log exists (errors from some start)." }
 
-    # detectores registrados / en linea
     $limite = (Get-Date).AddSeconds($(if ($SinEmpuje) { 0 } else { $EsperarSegundos }))
     $arriba = @()
     do {
@@ -216,8 +175,6 @@ function Test-Backend {
     return $ok
 }
 
-# ------------------------------------------------------------------------------------------ Detector
-# Detector mode: logs (no sniffer, LOCAL SERVICE) or sniffer (SYSTEM + raw sockets). Reads the task, the process and /api/status.
 function Test-ModoDetector {
     param([string]$Svc, [int]$Api, $Ini)
     $ok = $true
@@ -290,7 +247,6 @@ function Test-Detector {
     return $ok
 }
 
-# ------------------------------------------------------------------------------------------ main
 $hayB = Test-Path -LiteralPath $RespuestasBackend
 $hayD = Test-Path -LiteralPath $RespuestasDetector
 $verB = ($Rol -in 'backend', 'ambos') -or ($Rol -eq 'auto' -and $hayB)
@@ -305,7 +261,6 @@ $script:RolActual = $(if ($verB -and $verD) { 'ambos' } elseif ($verB) { 'backen
 $script:ExigeDetector = $false
 $script:DetectoresArriba = @()
 try {
-    # With both on the same machine the detector takes a few seconds to appear: the detector is verified first (it waits for its push)
     if ($verD) { [void](Test-Detector $RespuestasDetector) }
     if ($verB) { [void](Test-Backend $RespuestasBackend) }
 }

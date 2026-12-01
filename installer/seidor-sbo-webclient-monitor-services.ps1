@@ -1,50 +1,4 @@
 ﻿#Requires -RunAsAdministrator
-<#
-.SYNOPSIS
-    Installs the detector (Services) of Seidor B1 Web Client Monitor on the SAP B1 Web Client machine.
-.DESCRIPTION
-    Unattended install in ONE command:  .\seidor-sbo-webclient-monitor-services.ps1 -Backend https://server:8899
-    (implies -Silencioso). With no parameters it opens a step-by-step wizard: connection (central server address, with a test button, and
-    detector name), folders and services to watch (the Service Layer nodes found on this machine are ticked), install
-    progress and result. It only collects values, writes
-    respuestas.ini and runs B1Monitor.Detector.dll with the Microsoft-signed dotnet.exe from the package's private runtime
-    (huella-backend, analizar-cadena, validar, probar-backend, init, alta, install-service): all logic and validation live in
-    the assembly. There is NO .exe of our own: the detector runs as a SCHEDULED TASK at machine startup.
-    By default it runs in LOG MODE: the task runs as LOCAL SERVICE, with no raw sockets, and calls are attributed from the
-    Web Client perf-trace logs. With -ConSniffer it enables the SNIFFER: the task runs as SYSTEM and opens raw
-    sockets to see headers and bodies of internal calls (may trigger EDR alerts). If an install already exists it refuses
-    (exit code 1) and points to the uninstall script (or use -Reinstalar). It does not touch SAP or open ports.
-.PARAMETER Backend
-    Address of the central server: https://server[:port] (default port 8899). Implies -Silencioso. The installer reads the
-    server certificate fingerprint and PINS it (trust on first use: install from a trusted network) and enrolls the
-    detector with the shared key (-ClaveAlta). No connection string or fingerprint needed.
-.PARAMETER ClaveAlta
-    Shared enrollment key (XXXX-XXXX-XXXX). Defaults to the same one the central server installer uses, defined in
-    comun.ps1; only pass it if it was changed there with -ClaveAlta.
-.PARAMETER Nombre
-    Name the detector shows under on the central server. Defaults to the computer name.
-.PARAMETER Respuestas
-    .ini file with initial values (with -Silencioso, the values to use, including backend.codigo). Missing keys take the
-    default value.
-.PARAMETER Silencioso
-    No window: installs from the answers and exits (turned on by -Backend or -Cadena). Exit codes: 0 success, 1 nothing
-    done (validation, already installed), 2 failure (rolled back; includes unreachable server or rejected enrollment key).
-.PARAMETER Captura
-    Builds the window, saves a PNG screenshot at that path and exits (window tests; installs nothing).
-.PARAMETER Cadena
-    With -Silencioso, the Backend connection string (b1monitor://...). Fills backend.host/puerto/huella/codigo. Note: it ends
-    up on the command line; for automation prefer -ArchivoCadena.
-.PARAMETER ArchivoCadena
-    With -Silencioso, file containing the connection string (the one the Backend installer wrote with -ArchivoCadena). It is not deleted.
-.PARAMETER ConSniffer
-    Turns the sniffer on (capture.sniffer=true in the config): the detector opens raw sockets and the task runs as SYSTEM, which
-    sees headers and bodies of internal calls but may trigger EDR alerts. Without it: log mode (LOCAL SERVICE).
-.PARAMETER SinSniffer
-    Obsolete, no practical effect: log mode (sniffer off) is already the default. Accepted so old scripts keep working.
-.PARAMETER Reinstalar
-    With -Silencioso, if an install with the same service name exists, uninstalls it first KEEPING the data (token, queue) and
-    installs again. Without it, an existing install gives exit code 1 (nothing done).
-#>
 [CmdletBinding()]
 param(
     [string]$Respuestas,
@@ -63,7 +17,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'comun.ps1')
 
 $script:Producto = 'Seidor B1 Web Client Monitor: Detector'
-$script:ExeNombre = 'app\B1Monitor.Detector.dll'      # ensamblado gestionado: se ejecuta con runtime\dotnet.exe (firmado por Microsoft)
+$script:ExeNombre = 'app\B1Monitor.Detector.dll'
 $script:ElementosPaquete = @('app', 'runtime', 'branding', 'comun.ps1')
 $script:ScriptPropio = 'seidor-sbo-webclient-monitor-services.ps1'
 $script:ScriptDesinstalar = 'seidor-sbo-webclient-monitor-services-uninstall.ps1'
@@ -83,18 +37,16 @@ function Get-ValoresPorDefecto {
             rol = 'detector'; nombre = $(if ($Nombre) { $Nombre } else { $env:COMPUTERNAME }); nombre_servicio = 'SeidorB1MonitorDetector'
             ruta_instalacion = (Join-Path $pf 'Seidor\B1WebClientMonitor\Detector')
             ruta_datos = (Join-Path $pd 'Seidor\B1WebClientMonitor\Detector')
-            ruta_logs = ''      # empty: logs\ inside the data folder
+            ruta_logs = ''
             api_puerto = '8901'
             ruta_logs_webclient = (Join-Path $pfWeb 'SAP\SAP Business One Web Client\logs')
-            store_max_events = ''; sniffer = '0'      # empty: 15000
+            store_max_events = ''; sniffer = '0'
         }
         backend = [ordered]@{ host = ''; puerto = '8899'; huella = ''; codigo = ''; modo = 'cadena'; inseguro = '' }
         nodos_sl = [ordered]@{ puertos = '' }
     }
 }
 
-# Nodos de Service Layer de esta maquina (solo lectura): los httpd-b1s-lb-member-500NN.conf de la instalacion de SAP y los
-# puertos 50001-50010 en escucha. Devuelve los puertos ordenados (sin el 50000 del balanceador, que ya es un servicio del catalogo).
 function Get-NodosServiceLayerDetectados {
     $puertos = New-Object System.Collections.Generic.SortedSet[int]
     $conf = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'SAP\SAP Business One ServerTools\ServiceLayer\Conf'
@@ -112,7 +64,6 @@ function Get-NodosServiceLayerDetectados {
     return @($puertos)
 }
 
-# Valores por defecto + lo que traiga el .ini de entrada. Devuelve @{ Valores; Servicios } (Servicios: nombre -> puerto).
 function Get-RespuestaInicial {
     param([string]$Ruta)
     $v = Get-ValoresPorDefecto
@@ -131,7 +82,6 @@ function Get-RespuestaInicial {
             foreach ($k in $ini['servicios'].Keys) { $servicios[$k] = $ini['servicios'][$k] }
         }
     }
-    # Sin nodos en el .ini se usan todos los detectados en esta maquina.
     if (-not $v.nodos_sl.puertos) { $v.nodos_sl.puertos = (Get-NodosServiceLayerDetectados) -join ',' }
     if ($ConSniffer) { $v.general.sniffer = '1' }
     if ($SinSniffer) { $v.general.sniffer = '0' }
@@ -154,7 +104,6 @@ function Test-DatosPrevios {
     return $false
 }
 
-# Ejecuta la instalacion completa con las respuestas ya escritas en $Ini. Devuelve el codigo (0 correcto, 1 nada hecho, 2 fallo).
 function Invoke-InstalacionDetector {
     param([string]$Ini, [scriptblock]$Pinta)
     $r = Read-IniMonitor -Ruta $Ini
@@ -170,7 +119,6 @@ function Invoke-InstalacionDetector {
     $copiado = $false
     try {
         if ($res.Codigo -ne 0 -and $res.Codigo -ne 3) { throw 'Setup failed.' }
-        # Con token guardado no se gasta otro codigo, asi que no hay nada que probar: se reutiliza.
         if (-not $tokenPrevio) {
             $res = Invoke-ExeMonitor -Exe $exe -Argumentos @('probar-backend', '--respuestas', $Ini, '--json') -AlEvento $Pinta
             if ($res.Codigo -ne 0 -and $res.Codigo -ne 3) {
@@ -183,7 +131,6 @@ function Invoke-InstalacionDetector {
         New-Item -ItemType Directory -Path $rutaInst -Force | Out-Null
         $copiado = $true
         Copy-ElementosPaquete -Origen $PSScriptRoot -Destino $rutaInst -Elementos ($script:ElementosPaquete + @($script:ScriptDesinstalar))
-        # El ini instalado (para desinstalar) no lleva la clave de alta: ya no hace falta y no se deja en disco.
         $sinCodigo = Read-IniMonitor -Ruta $Ini
         if ($sinCodigo.Contains('backend')) { $sinCodigo['backend'].Remove('codigo') }
         Write-IniMonitor -Ruta (Join-Path $rutaInst $script:IniInstalado) -Secciones $sinCodigo
@@ -203,7 +150,6 @@ function Invoke-InstalacionDetector {
         }
         $script:ProbarFallo = $false
         $exeLimpieza = if ($copiado -and (Test-Path -LiteralPath (Join-Path $rutaInst $script:ExeNombre))) { Join-Path $rutaInst $script:ExeNombre } else { $exe }
-        # Solo se borran los datos si los creo esta instalacion; si ya existian (o el alta ya se hizo) se conservan.
         $purgar = (-not $altaHecha) -and (-not $datosPrevios)
         $arg = @('uninstall', '--respuestas', $Ini, '--json') + $(if ($purgar) { @('--purge') } else { @() })
         [void](Invoke-ExeMonitor -Exe $exeLimpieza -Argumentos $arg -AlEvento $Pinta)
@@ -217,9 +163,6 @@ function Invoke-InstalacionDetector {
     }
 }
 
-# ---------------------------------------------------------------- modo sin ventana
-
-# -Reinstalar: si hay una instalacion previa (ini instalado en la carpeta de instalacion), la quita conservando los datos.
 function Invoke-ReinstalarPrevio {
     param($Valores)
     $dir = $Valores.general.ruta_instalacion
@@ -251,7 +194,6 @@ function Invoke-ModoSilencioso {
         }
         $inicial = Get-RespuestaInicial -Ruta $origen
         if ($Nombre) { $inicial.Valores.general.nombre = $Nombre }
-        # el ini instalado no guarda la clave de alta
         if ($Reinstalar -and -not $inicial.Valores.backend.codigo) { $inicial.Valores.backend.codigo = $(if ($ClaveAlta) { $ClaveAlta } else { $script:ClaveAltaPorDefecto }) }
         $texto = $Cadena
         if (-not $texto -and $ArchivoCadena) {
@@ -259,7 +201,6 @@ function Invoke-ModoSilencioso {
             $texto = ([System.IO.File]::ReadAllText($ArchivoCadena, [System.Text.Encoding]::UTF8)).Trim().TrimStart([char]0xFEFF)
         }
         if ($Backend -and -not $texto) {
-            # Instalacion simple: la direccion del servidor central basta. La huella se lee del propio servidor y se fija (TOFU).
             $h = Invoke-ExeMonitor -Exe $script:Exe -Argumentos @('huella-backend', '--url', $Backend, '--json')
             $ev = @($h.Eventos | Where-Object { $_.paso -eq 'backend' }) | Select-Object -First 1
             if ($h.Codigo -ne 0 -or -not $ev -or $ev.estado -ne 'ok') {
@@ -299,9 +240,6 @@ function Invoke-ModoSilencioso {
     finally { Remove-DirectorioTemporalMonitor $temp }
 }
 
-# ---------------------------------------------------------------- ventana (asistente: Connection -> Services -> Installing -> Result)
-
-# Lee la rejilla: servicios -> puerto, y los nodos de Service Layer marcados.
 function Get-SeleccionVentana {
     $servicios = [ordered]@{}
     $nodos = New-Object System.Collections.ArrayList
@@ -326,14 +264,11 @@ function Write-RespuestasVentana {
     $sel = Get-SeleccionVentana
     $s.nodos_sl.puertos = $sel.Nodos
     $s['servicios'] = $sel.Servicios
-    # un fichero por llamada: la ventana sigue viva mientras el exe lee el anterior
     $ruta = Join-Path $script:temp "respuestas-$([guid]::NewGuid().ToString('N')).ini"
     Write-IniMonitor -Ruta $ruta -Secciones $s
     return $ruta
 }
 
-# Una llamada a "validar" del exe y pintado de sus hallazgos. Habilita el boton principal del paso actual y devuelve si se puede seguir:
-# Connection exige la conexion probada y un nombre valido; Services, que no haya ningun error.
 function Invoke-ValidacionVentana {
     $paso = $script:Asistente.Indice
     if ($script:Instalando -or $paso -ge $script:Asistente.Datos) { return $false }
@@ -343,13 +278,11 @@ function Invoke-ValidacionVentana {
     $r = Update-EstadosValidacion -Eventos $res.Eventos -Etiquetas $script:est -Tema $script:tema
     foreach ($fila in $script:grid.Rows) {
         $campo = $(if ($fila.Tag -eq 'nodo') { "nodos_sl.$($fila.Cells['puerto'].Value)" } else { "servicios.$($fila.Cells['servicio'].Value)" })
-        # el mismo puerto puede traer un "ok" (numero valido) y un aviso (nadie escucha): manda lo peor
         $ev = @($r.Sueltos | Where-Object { $_.paso -eq $campo } | Sort-Object { @('error', 'aviso', 'ok').IndexOf([string]$_.estado) }) | Select-Object -First 1
         $usada = ($fila.Cells['usar'].Value -eq $true)
         $fila.Cells['estado'].Value = $(if (-not ($usada -and $ev)) { '' } elseif ($ev.estado -eq 'ok') { "$([char]0x2714) Listening" } else { $ev.mensaje })
         if ($ev) { $fila.Cells['estado'].Style.ForeColor = Get-ColorNivel $script:tema $ev.estado }
     }
-    # que la direccion este bien escrita no dice que conecte: eso lo dice "Test connection"
     if ($script:est['backend.host'].Tag -eq 'ok') { $script:est['backend.host'].Text = '' }
     $instalado = @($r.Sueltos | Where-Object { $_.paso -eq 'instalacion' -and $_.estado -eq 'error' })
     $otros = @($r.Sueltos | Where-Object { $_.paso -notlike 'servicios.*' -and $_.paso -notlike 'nodos_sl.*' -and $_.estado -ne 'ok' })
@@ -373,15 +306,12 @@ function Invoke-ValidacionVentana {
     return $correcto
 }
 
-# La direccion cambio: la huella leida y la prueba anterior ya no valen.
 function Reset-ConexionVentana {
     $script:ConexionOk = $false; $script:Huella = ''
     $script:resultadoPrueba.Text = ''
     $script:v.BotonPrincipal.Enabled = $false
 }
 
-# "Test connection": lee la huella del certificado (confianza en el primer uso: apreton TLS, no envia datos) y comprueba con
-# "probar-backend" que el servidor responde y acepta la clave. El resultado se ve debajo del boton.
 function Invoke-ProbarDesdeVentana {
     if (-not $script:btnProbar.Enabled) { return }
     $et = $script:resultadoPrueba
@@ -422,12 +352,10 @@ function Invoke-ProbarDesdeVentana {
 }
 
 function Invoke-InstalarDesdeVentana {
-    # se vuelve a validar con lo que hay ahora: pudo cambiar un campo despues de la ultima validacion
     $script:v.BotonPrincipal.Enabled = $false
     if (-not (Invoke-ValidacionVentana)) { return }
-    if ($script:v.Form.DialogResult -eq 'Cancel') { return }   # cerro la ventana mientras se comprobaba
+    if ($script:v.Form.DialogResult -eq 'Cancel') { return }
     $ruta = Write-RespuestasVentana
-    # sin GetNewClosure: un cierre no veria $ClaveAlta ni $script:ClaveAltaPorDefecto (la clave llegaba vacia)
     Invoke-InstalacionAsistente -Accion {
         param($pinta)
         $codigo = Invoke-InstalacionDetector -Ini $ruta -Pinta $pinta
@@ -446,13 +374,11 @@ function Show-VentanaInstalador {
     $val = $ini0.Valores
     $temp = New-DirectorioTemporalMonitor
     $script:ExeValidacion = Copy-ExeATemporal -Exe $script:Exe -Temporal $temp
-    # La clave de alta compartida va por defecto: la persona no la escribe.
     $script:Codigo = $(if ($val.backend.codigo) { [string]$val.backend.codigo } elseif ($ClaveAlta) { $ClaveAlta } else { $script:ClaveAltaPorDefecto })
     $script:Huella = ''; $script:ConexionOk = $false
     $c = @{}
     $est = @{}
 
-    # Paso 1: conexion. La direccion se pega tal cual la copia el instalador del servidor central (nombre:puerto).
     $tabla = New-TablaFormulario
     $c.direccion = New-Object System.Windows.Forms.TextBox
     if ($val.backend.host) { $c.direccion.Text = "$($val.backend.host):$($val.backend.puerto)" }
@@ -474,7 +400,6 @@ function Show-VentanaInstalador {
     $pagina1 = New-PaginaAsistente $v
     $pagina1.Controls.Add($tabla)
 
-    # Paso 2: carpetas y servicios.
     $carpetas = New-TablaFormulario
     $c.web = New-CampoRuta $val.general.ruta_logs_webclient
     $est['general.ruta_logs_webclient'] = Add-FilaFormulario $carpetas 'Web Client logs folder' $c.web.Tag $tema
@@ -507,7 +432,6 @@ function Show-VentanaInstalador {
         $puerto = if ($activo) { $ini0.Servicios[$n] } else { $script:Catalogo[$n] }
         [void]$grid.Rows.Add($activo, $n, $puerto, '')
     }
-    # Un renglon por nodo de Service Layer: los detectados en esta maquina y los que traiga el .ini; marcados los del .ini (o todos).
     $marcados = @(([string]$val.nodos_sl.puertos).Split(',') | Where-Object { $_ })
     $nodos = @(@(Get-NodosServiceLayerDetectados) + @($marcados | ForEach-Object { [int]$_ }) | Sort-Object -Unique)
     foreach ($p in $nodos) {
@@ -519,7 +443,6 @@ function Show-VentanaInstalador {
     $lblServicios.Text = "Services to watch. Service Layer nodes found on this machine: $($nodos.Count)."
     $lblServicios.Dock = 'Top'; $lblServicios.Height = 26; $lblServicios.TextAlign = 'BottomLeft'
     $pagina2 = New-PaginaAsistente $v -AltoMinimo 480
-    # el que rellena se anade primero (se acopla el ultimo)
     $pagina2.Controls.Add($grid)
     $pagina2.Controls.Add($lblServicios)
     $pagina2.Controls.Add($carpetas)
@@ -529,14 +452,12 @@ function Show-VentanaInstalador {
         @{ Nombre = 'Folders and services'; Panel = $pagina2; Boton = 'Install' }
     )
 
-    # Los manejadores son bloques normales (no cierres): leen el estado de la ventana de variables del script.
     $script:c = $c; $script:est = $est; $script:v = $v; $script:temp = $temp; $script:tema = $tema
     $script:grid = $grid; $script:btnProbar = $btnProbar; $script:resultadoPrueba = $resultado
 
     $script:Temporizador = New-TemporizadorValidacion -Accion { [void](Invoke-ValidacionVentana) }
     foreach ($k in 'direccion', 'nombre', 'api', 'web', 'inst', 'datos') { Register-ValidacionCampo $c[$k] $script:Temporizador }
     $c.direccion.Add_TextChanged({ Reset-ConexionVentana })
-    # Intro en la direccion o el nombre = Test connection
     foreach ($k in 'direccion', 'nombre') {
         $c[$k].Add_KeyDown({ param($s, $e) if ($e.KeyCode -eq 'Return') { $e.SuppressKeyPress = $true; Invoke-ProbarDesdeVentana } })
     }
@@ -564,7 +485,6 @@ function Show-VentanaInstalador {
             Save-CapturaVentana $v $Captura
             return 0
         }
-        # el primer arranque del runtime tarda unos segundos: que se vea que esta comprobando
         $v.Form.Add_Shown({ $script:v.Aviso.Text = 'Checking...'; [void](Invoke-ValidacionVentana) })
         [void]$v.Form.ShowDialog()
         return 0
@@ -577,7 +497,6 @@ function Show-VentanaInstalador {
 }
 
 if (-not (Test-Path -LiteralPath $script:Exe)) {
-    # Desde un clon del repositorio no hay app\ ni runtime\: se compila y se vuelve a lanzar desde el paquete montado.
     $rc = Invoke-DesdeClon -Rol 'detector' -Script $script:ScriptPropio -Scripts @($script:ScriptPropio, $script:ScriptDesinstalar) -Parametros $PSBoundParameters
     if ($null -ne $rc) { exit $rc }
     Write-Error "$script:Exe not found. Run this script from the unzipped package or from a clone of the repository."

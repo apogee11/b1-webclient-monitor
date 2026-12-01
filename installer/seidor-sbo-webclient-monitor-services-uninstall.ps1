@@ -1,20 +1,4 @@
 ﻿#Requires -RunAsAdministrator
-<#
-.SYNOPSIS
-    Uninstalls the detector (Services) of Seidor B1 Web Client Monitor.
-.DESCRIPTION
-    Removes the scheduled task and asks whether to delete the data as well (settings, token and durable queue). If the data is kept, a later
-    install reuses it (that is how you update, without spending another enrollment code). It never touches anything in SAP.
-    Uses respuestas-instalacion.ini from its own folder (left by the installer) or the file given in -Respuestas.
-.PARAMETER Respuestas
-    .ini file of the install. Defaults to respuestas-instalacion.ini next to this script.
-.PARAMETER Silencioso
-    No window. Exit codes: 0 success, 1 nothing done (invalid answers), 2 failure.
-.PARAMETER BorrarDatos
-    With -Silencioso, also deletes data and logs (--purge). Without it they are kept.
-.PARAMETER Captura
-    Builds the window, saves a PNG screenshot at that path and exits (window tests; uninstalls nothing).
-#>
 [CmdletBinding()]
 param(
     [string]$Respuestas,
@@ -26,11 +10,10 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'comun.ps1')
 
 $script:Producto = 'Seidor B1 Web Client Monitor: Detector'
-$script:ExeNombre = 'app\B1Monitor.Detector.dll'      # ensamblado gestionado; se ejecuta con runtime\dotnet.exe
+$script:ExeNombre = 'app\B1Monitor.Detector.dll'
 $script:ScriptsPropios = @('seidor-sbo-webclient-monitor-services.ps1', 'seidor-sbo-webclient-monitor-services-uninstall.ps1')
 $script:IniInstalado = 'respuestas-instalacion.ini'
 
-# Desinstala con el exe y limpia la carpeta de instalacion (solo lo que puso el instalador). Devuelve el codigo de salida.
 function Invoke-DesinstalacionDetector {
     param([string]$Ini, [bool]$Purgar, [scriptblock]$Pinta)
     $r = Read-IniMonitor -Ruta $Ini
@@ -41,7 +24,6 @@ function Invoke-DesinstalacionDetector {
         & $Pinta ([pscustomobject]@{ paso = 'uninstall'; estado = 'error'; mensaje = "$script:ExeNombre not found in $rutaInst or next to the script." })
         return 1
     }
-    # Con un .dll no hay copia temporal (solo se lee); el runtime privado se borra con el resto despues, cuando el proceso ya ha terminado.
     $temp = New-DirectorioTemporalMonitor
     try {
         $exeTemp = Copy-ExeATemporal -Exe $exe -Temporal $temp
