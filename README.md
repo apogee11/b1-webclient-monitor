@@ -4,9 +4,9 @@ Passive, read-only monitor for the SAP Business One Web Client. One **detector**
 
 ## Install
 
-Full guide with screenshots: [installation manual (PDF)](docs/Installation-Manual.pdf).
+Guide with screenshots: [installation manual (PDF)](docs/Installation-Manual.pdf).
 
-The repository includes a ready-made build, so the servers need only Git: no .NET SDK, no Node.js, no internet access. Run in Windows PowerShell 5.1 **as administrator**, from the repository folder.
+Run in Windows PowerShell 5.1 **as administrator**, from the repository folder.
 
 ```powershell
 # 1. On the central server
@@ -21,16 +21,16 @@ The repository includes a ready-made build, so the servers need only Git: no .NE
 
 Then open `https://<central server>:8899/`.
 
-Day-to-day operation (updates, certificates, backups, security, troubleshooting): [docs/operations.md](docs/operations.md).
+Updates, certificates, backups, security, troubleshooting: [docs/operations.md](docs/operations.md).
 
 ## Repository layout
 
 | Folder | Contents |
 |---|---|
-| `installer/` | The two installers and the verification script. This is what IT runs; `lib/` holds what they depend on. |
-| `release/` | Ready-made build used by the installers. |
+| `installer/` | Installers and verification script. |
+| `release/` | Prebuilt files used by the installers. |
 | `docs/` | Installation manual and operations guide. |
-| `source/` | For developers only: source code, tests, build scripts and manual sources. |
+| `source/` | Source code, tests, build scripts, manual. |
 
 ## Development
 

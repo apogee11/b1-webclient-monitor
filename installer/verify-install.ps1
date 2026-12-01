@@ -93,14 +93,14 @@ function Test-ServicioEnEjecucion {
     $t = Get-EstadoTarea $Nombre
     if (-not $t) { Add-Chequeo 'FAIL' "$Etiqueta/task" "The scheduled task $Nombre is not installed."; return $false }
     $xml = [string]$t.Xml
-    if ($xml -notmatch '<BootTrigger>') { Add-Chequeo 'WARN' "$Etiqueta/task" "The task $Nombre has no machine-startup trigger." }
-    if ($t.State -ne 4) { Add-Chequeo 'FAIL' "$Etiqueta/task" "$Nombre is in state $($t.State) (expected 4 = running). Last result: $($t.LastTaskResult)."; return $false }
-    Add-Chequeo 'OK' "$Etiqueta/task" "$Nombre running (starts with the machine)."
+    if ($xml -notmatch '<BootTrigger>') { Add-Chequeo 'WARN' "$Etiqueta/task" "$Nombre does not start with the machine." }
+    if ($t.State -ne 4) { Add-Chequeo 'FAIL' "$Etiqueta/task" "$Nombre is not running (state $($t.State), last result $($t.LastTaskResult))."; return $false }
+    Add-Chequeo 'OK' "$Etiqueta/task" "$Nombre is running."
     $nombreDll = Split-Path $Dll -Leaf
     $proc = @(Get-CimInstance Win32_Process -Filter "Name='dotnet.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($nombreDll) })
     if ($proc.Count -eq 0) { Add-Chequeo 'FAIL' "$Etiqueta/process" "No dotnet.exe is running $nombreDll."; return $false }
     $esperado = Join-Path $Inst 'runtime\dotnet.exe'
-    if ($proc[0].ExecutablePath -and $proc[0].ExecutablePath -ne $esperado) { Add-Chequeo 'WARN' "$Etiqueta/process" "The process (PID $($proc[0].ProcessId)) runs from $($proc[0].ExecutablePath), not from the private runtime $esperado." }
+    if ($proc[0].ExecutablePath -and $proc[0].ExecutablePath -ne $esperado) { Add-Chequeo 'WARN' "$Etiqueta/process" "PID $($proc[0].ProcessId) runs from $($proc[0].ExecutablePath), expected $esperado." }
     else { Add-Chequeo 'OK' "$Etiqueta/process" "PID $($proc[0].ProcessId): $($proc[0].ExecutablePath) $nombreDll." }
     return $true
 }
@@ -120,7 +120,7 @@ function Test-FirmasInstalacion {
         if (-not $s -or $s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { $_.Name }
     })
     if ($malos.Count -gt 0) { Add-Chequeo 'FAIL' "$Etiqueta/signature" ("Runtime files without a valid Microsoft signature: " + (($malos | Select-Object -First 5) -join ', ')); $fallo = $true }
-    else { Add-Chequeo 'OK' "$Etiqueta/signature" 'All executables and native libraries of the private runtime carry a valid Microsoft signature.' }
+    else { Add-Chequeo 'OK' "$Etiqueta/signature" 'Runtime files are signed by Microsoft.' }
     return (-not $fallo)
 }
 
@@ -146,11 +146,11 @@ function Test-Backend {
     $v = Invoke-Get "$base/api/version"
     if ($v.Estado -eq 200) { Add-Chequeo 'OK' 'backend/version' ($v.Cuerpo -replace '\s+', ' ') } else { Add-Chequeo 'FAIL' 'backend/version' "GET /api/version -> $($v.Estado)."; $ok = $false }
     $ui = Invoke-Get "$base/"
-    if ($ui.Estado -eq 200 -and $ui.Cuerpo -match '<html|<!DOCTYPE|<script') { Add-Chequeo 'OK' 'backend/ui' 'GET / serves the UI (dist).' } else { Add-Chequeo 'FAIL' 'backend/ui' "GET / -> $($ui.Estado): the UI is not served (is dist\ missing from the install?)."; $ok = $false }
+    if ($ui.Estado -eq 200 -and $ui.Cuerpo -match '<html|<!DOCTYPE|<script') { Add-Chequeo 'OK' 'backend/ui' 'Web UI served.' } else { Add-Chequeo 'FAIL' 'backend/ui' "GET / -> $($ui.Estado): web UI not served."; $ok = $false }
     $d = Invoke-Get "$base/api/docs"
     if ($d.Estado -eq 200) { Add-Chequeo 'OK' 'backend/docs' 'GET /api/docs -> 200.' } else { Add-Chequeo 'WARN' 'backend/docs' "GET /api/docs -> $($d.Estado)." }
     if ($inst -and (Test-Path -LiteralPath (Join-Path $inst 'app\dist\index.html'))) { Add-Chequeo 'OK' 'backend/dist' 'app\dist\index.html present in the install.' } else { Add-Chequeo 'FAIL' 'backend/dist' "$inst\app\dist\index.html is missing."; $ok = $false }
-    if ($datos -and (Test-Path -LiteralPath (Join-Path $datos 'arranque-error.log'))) { Add-Chequeo 'WARN' 'backend/startup' "$datos\arranque-error.log exists (errors from some start)." }
+    if ($datos -and (Test-Path -LiteralPath (Join-Path $datos 'arranque-error.log'))) { Add-Chequeo 'WARN' 'backend/startup' "Startup errors logged in $datos\arranque-error.log." }
 
     $limite = (Get-Date).AddSeconds($(if ($SinEmpuje) { 0 } else { $EsperarSegundos }))
     $arriba = @()
@@ -183,17 +183,17 @@ function Test-ModoDetector {
     if ($t) {
         $uid = ([regex]::Match([string]$t.Xml, '<UserId>([^<]+)</UserId>')).Groups[1].Value
         if ($sniffer) {
-            if ($uid -in 'S-1-5-18', 'SYSTEM') { Add-Chequeo 'OK' 'detector/account' 'Sniffer mode: the task runs as SYSTEM (needed for raw sockets).' }
+            if ($uid -in 'S-1-5-18', 'SYSTEM') { Add-Chequeo 'OK' 'detector/account' 'Task runs as SYSTEM (sniffer mode).' }
             else { Add-Chequeo 'FAIL' 'detector/account' "Sniffer mode but the task runs as $uid (SYSTEM is required)."; $ok = $false }
         }
         else {
-            if ($uid -in 'S-1-5-19', 'LOCAL SERVICE') { Add-Chequeo 'OK' 'detector/account' 'Log mode: the task runs as LOCAL SERVICE (no administrator privileges, no SYSTEM).' }
-            else { Add-Chequeo 'FAIL' 'detector/account' "Log mode but the task runs as $uid (LOCAL SERVICE expected: it must not have more privileges than needed)."; $ok = $false }
+            if ($uid -in 'S-1-5-19', 'LOCAL SERVICE') { Add-Chequeo 'OK' 'detector/account' 'Task runs as LOCAL SERVICE.' }
+            else { Add-Chequeo 'FAIL' 'detector/account' "Task runs as $uid, expected LOCAL SERVICE."; $ok = $false }
         }
     }
     $datos = $Ini['general.ruta_datos']
     $tokenFile = if ($datos) { Join-Path $datos 'detector.token' } else { '' }
-    if (-not $tokenFile -or -not (Test-Path -LiteralPath $tokenFile)) { Add-Chequeo 'WARN' 'detector/mode' "Could not read the token ($tokenFile): /api/status is not checked."; return $ok }
+    if (-not $tokenFile -or -not (Test-Path -LiteralPath $tokenFile)) { Add-Chequeo 'WARN' 'detector/mode' "Cannot read the token ($tokenFile). Mode not checked."; return $ok }
     $token = ([System.IO.File]::ReadAllText($tokenFile, [System.Text.Encoding]::UTF8)).Trim()
     $r = Invoke-Get "http://127.0.0.1:$Api/api/status" @{ Authorization = "Bearer $token" }
     if ($r.Estado -ne 200) { Add-Chequeo 'FAIL' 'detector/mode' "GET /api/status -> $($r.Estado) $($r.Error)"; return $false }
@@ -201,14 +201,14 @@ function Test-ModoDetector {
     $sockets = @($st.sockets)
     if ($sniffer) {
         if ($st.sniffer -eq $true -and $sockets.Count -gt 0) { Add-Chequeo 'OK' 'detector/mode' "Sniffer mode: $($sockets.Count) capture interface(s) open." }
-        else { Add-Chequeo 'FAIL' 'detector/mode' 'Sniffer mode but no capture interface is open (is SYSTEM/Administrator missing?).'; $ok = $false }
+        else { Add-Chequeo 'FAIL' 'detector/mode' 'Sniffer mode, but no capture interface is open.'; $ok = $false }
     }
     else {
-        if ($st.sniffer -eq $false -and $sockets.Count -eq 0) { Add-Chequeo 'OK' 'detector/mode' "Log mode: capture.sniffer=false, 0 raw sockets open (mode '$($st.mode)')." }
-        else { Add-Chequeo 'FAIL' 'detector/mode' "Log mode with no raw sockets was expected but /api/status says sniffer=$($st.sniffer), sockets=$($sockets.Count)."; $ok = $false }
+        if ($st.sniffer -eq $false -and $sockets.Count -eq 0) { Add-Chequeo 'OK' 'detector/mode' "Log mode, no raw sockets." }
+        else { Add-Chequeo 'FAIL' 'detector/mode' "Expected log mode, got sniffer=$($st.sniffer), sockets=$($sockets.Count)."; $ok = $false }
         $pt = $st.perf_trace
-        if (-not $pt -or $pt.enabled -ne $true) { Add-Chequeo 'FAIL' 'detector/perf-trace' 'perf-trace following is turned off: without the sniffer the detector would see no calls.'; $ok = $false }
-        elseif ([int]$pt.files -eq 0) { Add-Chequeo 'FAIL' 'detector/perf-trace' "Following 0 perf-trace-*.log files: is the Web Client log path right and can the account read it? ($($Ini['general.ruta_logs_webclient']))"; $ok = $false }
+        if (-not $pt -or $pt.enabled -ne $true) { Add-Chequeo 'FAIL' 'detector/perf-trace' 'perf-trace is off: the detector sees no calls.'; $ok = $false }
+        elseif ([int]$pt.files -eq 0) { Add-Chequeo 'FAIL' 'detector/perf-trace' "No perf-trace-*.log files read. Check that the folder is right and readable: $($Ini['general.ruta_logs_webclient'])"; $ok = $false }
         else { Add-Chequeo 'OK' 'detector/perf-trace' "Following $($pt.files) perf-trace files (events published: $($pt.events), unpaired: $($pt.unpaired))." }
         if ($pt -and $pt.last_error) { Add-Chequeo 'WARN' 'detector/perf-trace' "Last error: $($pt.last_error)" }
     }

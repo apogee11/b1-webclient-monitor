@@ -31,8 +31,8 @@ public static class HuellaServidor
         catch (Exception e) when (e is SocketException or IOException or System.Security.Authentication.AuthenticationException or OperationCanceledException)
         {
             throw new InvalidOperationException(
-                $"Could not connect over HTTPS to {host}:{puerto} to read its certificate ({(e is OperationCanceledException ? "no answer in time" : e.Message)}). " +
-                "Check the address, that the central server is running and that the port is open.", e);
+                $"Could not connect to {host}:{puerto} ({(e is OperationCanceledException ? "no answer in time" : e.Message)}). " +
+                "Check the address and that the central server is running.", e);
         }
         return huella ?? throw new InvalidOperationException($"The server {host}:{puerto} presented no certificate.");
     }

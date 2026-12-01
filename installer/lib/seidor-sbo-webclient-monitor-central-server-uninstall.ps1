@@ -40,7 +40,7 @@ function Invoke-DesinstalacionBackend {
             }
             Remove-CarpetaVacia $rutaInst
             Remove-PadresVaciosSeidor $rutaInst
-            & $Pinta ([pscustomobject]@{ paso = 'archivos'; estado = 'ok'; mensaje = 'Files removed. Other files in the folder were left alone.' })
+            & $Pinta ([pscustomobject]@{ paso = 'archivos'; estado = 'ok'; mensaje = 'Files removed.' })
         }
         if (Test-Path -LiteralPath $script:CertificadoPublico) { Remove-Item -LiteralPath $script:CertificadoPublico -Force -ErrorAction SilentlyContinue }
         $carpetaCert = Split-Path -Parent $script:CertificadoPublico
@@ -65,10 +65,10 @@ function Show-VentanaDesinstalador {
     $r = Read-IniMonitor -Ruta $Ini
     $texto = New-Object System.Windows.Forms.Label
     $texto.Dock = 'Top'; $texto.AutoSize = $true; $texto.MaximumSize = New-Object System.Drawing.Size 880, 0
-    $texto.Text = "This removes the service $(Get-IniValor $r 'general' 'nombre_servicio').`r`n`r`n" +
-        "Data folder (database, settings, certificate, logs): $(Get-IniValor $r 'general' 'ruta_datos')"
+    $texto.Text = "Removes the service $(Get-IniValor $r 'general' 'nombre_servicio').`r`n`r`n" +
+        "Data folder: $(Get-IniValor $r 'general' 'ruta_datos')"
     $borrar = New-Object System.Windows.Forms.CheckBox
-    $borrar.Text = 'Also delete the data folder (database, settings, certificate, logs). This cannot be undone.'
+    $borrar.Text = 'Also delete the data (history, settings, certificate). This cannot be undone.'
     $borrar.AutoSize = $true; $borrar.Dock = 'Top'; $borrar.Padding = New-Object System.Windows.Forms.Padding 0, 12, 0, 0
     $v.Contenido.Controls.Add($borrar)
     $v.Contenido.Controls.Add($texto)

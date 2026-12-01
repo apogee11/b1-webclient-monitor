@@ -71,14 +71,14 @@ public sealed class EnrollClient : IDisposable
             {
                 throw new EnrollException(
                     TipoErrorAlta.HuellaNoCoincide,
-                    "The server certificate does not match the fingerprint in the connection string. The code was not sent: check that the string belongs to the right server.",
+                    "The server certificate does not match. The key was not sent. Check the server address.",
                     causa: ex);
             }
             catch (HttpRequestException ex)
             {
                 throw new EnrollException(
                     TipoErrorAlta.SinConexion,
-                    $"Could not connect to the server {_cadena.Host}:{_cadena.Puerto}. Check that it is running and that the port is open.",
+                    $"Could not connect to {_cadena.Host}:{_cadena.Puerto}. Check that the central server is running and the port is open.",
                     causa: ex);
             }
             catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
@@ -102,7 +102,7 @@ public sealed class EnrollClient : IDisposable
                 {
                     throw new EnrollException(
                         TipoErrorAlta.DemasiadosIntentos,
-                        $"The server has temporarily blocked enrollment attempts. Try again in {Redondear(espera)}.",
+                        $"Too many attempts. Try again in {Redondear(espera)}.",
                         espera);
                 }
                 await _opciones.Esperar(espera, ct);
@@ -126,10 +126,10 @@ public sealed class EnrollClient : IDisposable
     {
         HttpStatusCode.Unauthorized => new EnrollException(
             TipoErrorAlta.CodigoInvalido,
-            "The enrollment code is not valid: it may not exist, may have expired or may already be used (single-use code). Check the shared enrollment key (the one from the central server installer, -ClaveAlta) or ask the server administrator for a new string."),
+            "The enrollment code is not valid or has expired. Check that -ClaveAlta matches the central server, or ask for a new code."),
         HttpStatusCode.Conflict => new EnrollException(
             TipoErrorAlta.NombreEnUso,
-            "A detector with that name already exists on the server. Pick another name, or ask for a new code to replace it."),
+            "A detector with that name already exists. Pick another name."),
         _ => new EnrollException(TipoErrorAlta.RespuestaInesperada, $"The server answered with an unexpected status ({(int)estado})."),
     };
 

@@ -56,7 +56,7 @@ function Get-RespuestaInicial {
 function Save-CertificadoMonitor {
     param([string]$Exe, [string]$Ini, [string]$Destino)
     try {
-        if (-not $Destino.Trim()) { throw 'Enter the file to save to.' }
+        if (-not $Destino.Trim()) { throw 'Enter a file name.' }
         $ruta = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destino.Trim())
         if (Test-Path -LiteralPath $ruta -PathType Container) { $ruta = Join-Path $ruta 'central-server.cer' }
         if ([System.IO.Path]::GetExtension($ruta) -notin '.cer', '.crt') { $ruta += '.cer' }
@@ -129,7 +129,7 @@ function Invoke-ReinstalarPrevio {
     $hay = (Test-Path -LiteralPath $iniPrevio) -or (Test-TareaProgramada $Valores.general.nombre_servicio)
     if (-not $hay) { return 0 }
     if (-not (Test-Path -LiteralPath $desinst)) { $desinst = Join-Path $PSScriptRoot $script:ScriptDesinstalar }
-    Write-EventoPaso ([pscustomobject]@{ paso = 'reinstalar'; estado = 'inicio'; mensaje = 'Found an existing install. Removing it and keeping the data.' })
+    Write-EventoPaso ([pscustomobject]@{ paso = 'reinstalar'; estado = 'inicio'; mensaje = 'Removing the existing install. Data is kept.' })
     $args2 = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$desinst`"", '-Silencioso')
     if (Test-Path -LiteralPath $iniPrevio) { $args2 += @('-Respuestas', "`"$iniPrevio`"") }
     $p = Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $args2 -Wait -PassThru -NoNewWindow
@@ -171,7 +171,7 @@ function Invoke-ModoSilencioso {
                 $s = Save-CertificadoMonitor -Exe $r.Exe -Ini $r.Ini -Destino $ArchivoCertificado
                 Write-EventoPaso ([pscustomobject]@{ paso = 'certificado'; estado = $(if ($s.Correcto) { 'ok' } else { 'aviso' }); mensaje = $s.Mensaje })
             }
-            Write-Host "Server certificate for browsers (import in Trusted Root Certification Authorities, Local Computer): $script:CertificadoPublico" -ForegroundColor Cyan
+            Write-Host "Certificate for browsers (import into Trusted Root Certification Authorities, Local Computer): $script:CertificadoPublico" -ForegroundColor Cyan
         }
         return $r.Codigo
     }
@@ -213,16 +213,17 @@ function Invoke-InstalarDesdeVentana {
     if ($script:v.Form.DialogResult -eq 'Cancel') { return }
     $ruta = Write-RespuestasVentana
     $direccion = "$($script:c.host.Text.Trim()):$($script:c.puerto.Text.Trim())"
+    $script:Direccion = $direccion
     Invoke-InstalacionAsistente -Accion {
         param($pinta)
         $r = Invoke-InstalacionBackend -Ini $ruta -Clave $(if ($ClaveAlta) { $ClaveAlta } else { $script:ClaveAltaPorDefecto }) -Pinta $pinta
         if ($r.Codigo -eq 0) {
             $script:Instalado = $r
             return @{ Correcto = $true; Titulo = 'Central server installed'; Copiar = $direccion
-                Detalle = $(if ($r.Aviso) { "WARNING: $($r.Aviso)`r`n`r`n" }) + "Web UI: https://$direccion/`r`n`r`nNow install the detector on each SAP server. Press Next to save the server certificate for your browsers.`r`n`r`nCopy this address and paste it into ""Central server address"":" }
+                Detalle = $(if ($r.Aviso) { "WARNING: $($r.Aviso)`r`n`r`n" }) + "Web UI: https://$direccion/`r`n`r`nCopy this address into each detector installer:" }
         }
         return @{ Correcto = $false; Titulo = 'Installation failed'
-            Detalle = $(if ($r.Codigo -eq 1) { 'Nothing was installed.' } else { 'The install was undone.' }) + ' Press Back to fix the settings and try again.' }
+            Detalle = $(if ($r.Codigo -eq 1) { 'Nothing was installed.' } else { 'The install was undone.' }) }
     }
 }
 
@@ -233,6 +234,29 @@ function Invoke-GuardarCertificadoVentana {
     $script:estadoCertificado.Text = $s.Mensaje
     $script:estadoCertificado.ForeColor = Get-ColorNivel $script:tema $(if ($s.Correcto) { 'ok' } else { 'error' })
     $script:v.BotonPrincipal.Enabled = $true
+    if ($s.Correcto) {
+        $script:textoFinal.Text = "Web UI: https://$script:Direccion/`r`nCertificate: $($s.Ruta)`r`n`r`n" +
+            "On each computer that opens the web UI, as administrator:`r`n" +
+            "1. Copy the certificate there and double-click it.`r`n" +
+            "2. Install Certificate > Local Machine.`r`n" +
+            "3. Place all certificates in the following store > Browse > Trusted Root Certification Authorities.`r`n" +
+            "4. Finish. Restart the browser.`r`n`r`n" +
+            "Detector installer address: $script:Direccion"
+        Show-PasoAsistente ($script:Asistente.Indice + 1)
+    }
+}
+
+function New-PaginaFinal {
+    param($Ventana)
+    $pagina = New-PaginaAsistente $Ventana -AltoMinimo 380
+    $texto = New-Object System.Windows.Forms.Label
+    $texto.Name = 'textoFinal'; $texto.Dock = 'Top'; $texto.AutoSize = $true; $texto.MaximumSize = New-Object System.Drawing.Size 760, 0
+    $titulo = New-Object System.Windows.Forms.Label
+    $titulo.Dock = 'Top'; $titulo.Height = 40; $titulo.Font = $Ventana.Tema.FuenteTitulo; $titulo.Text = 'Setup complete'
+    $pagina.Controls.AddRange(@($texto, $titulo))
+    $pagina.Add_SizeChanged({ $script:textoFinal.MaximumSize = New-Object System.Drawing.Size ([Math]::Max(200, $this.ClientSize.Width - 8)), 0 })
+    $script:textoFinal = $texto
+    return $pagina
 }
 
 function New-PaginaCertificado {
@@ -240,7 +264,7 @@ function New-PaginaCertificado {
     $pagina = New-PaginaAsistente $Ventana -AltoMinimo 330
     $explica = New-Object System.Windows.Forms.Label
     $explica.Name = 'explicaCertificado'
-    $explica.Text = 'Save the server certificate (public part only), then import it on each computer that opens the web UI so the browser trusts it.'
+    $explica.Text = 'Browsers need this certificate to trust the web UI.'
     $fila = New-Object System.Windows.Forms.TableLayoutPanel
     $fila.Dock = 'Top'; $fila.AutoSize = $true; $fila.ColumnCount = 2
     [void]$fila.ColumnStyles.Add((New-Object System.Windows.Forms.ColumnStyle ([System.Windows.Forms.SizeType]::Percent), 100))
@@ -267,12 +291,7 @@ function New-PaginaCertificado {
     $estado.Name = 'estadoCertificado'
     $ayuda = New-Object System.Windows.Forms.Label
     $ayuda.Name = 'ayudaCertificado'
-    $ayuda.Text = "To import it (as administrator):`r`n" +
-        "1. Copy the file to the computer and double-click it.`r`n" +
-        "2. Install Certificate > Local Machine.`r`n" +
-        "3. Place all certificates in the following store > Browse > Trusted Root Certification Authorities.`r`n" +
-        "4. Finish, then restart the browser.`r`n`r`n" +
-        "You can get it later: a copy stays on this machine in`r`n$script:CertificadoPublico"
+    $ayuda.Text = "A copy is also kept in`r`n$script:CertificadoPublico"
     foreach ($l in $explica, $estado, $ayuda) {
         $l.Dock = 'Top'; $l.AutoSize = $true; $l.MaximumSize = New-Object System.Drawing.Size 760, 0
         $l.Padding = New-Object System.Windows.Forms.Padding 0, 4, 0, 10
@@ -298,19 +317,20 @@ function Show-VentanaInstalador {
     $tabla = New-TablaFormulario
 
     $c.host = New-Object System.Windows.Forms.TextBox; $c.host.Text = $ini0.servidor.host_publico
-    $est['servidor.host_publico'] = Add-FilaFormulario $tabla 'Name of this machine' $c.host $tema 'The SAP servers connect to this name. It is also stored in the HTTPS certificate.'
+    $est['servidor.host_publico'] = Add-FilaFormulario $tabla 'Name of this machine' $c.host $tema 'The SAP servers connect to this name.'
     $c.puerto = New-Object System.Windows.Forms.TextBox; $c.puerto.Text = $ini0.servidor.puerto
-    $est['servidor.puerto'] = Add-FilaFormulario $tabla 'HTTPS port' $c.puerto $tema 'Port for the web UI and for detector connections.'
+    $est['servidor.puerto'] = Add-FilaFormulario $tabla 'HTTPS port' $c.puerto $tema 'Used by the web UI and the detectors.'
     $c.inst = New-CampoRuta $ini0.general.ruta_instalacion
-    $est['general.ruta_instalacion'] = Add-FilaFormulario $tabla 'Install folder' $c.inst.Tag $tema 'Application files only.'
+    $est['general.ruta_instalacion'] = Add-FilaFormulario $tabla 'Install folder' $c.inst.Tag $tema 'Program files.'
     $c.datos = New-CampoRuta $ini0.general.ruta_datos
-    $est['general.ruta_datos'] = Add-FilaFormulario $tabla 'Data folder (can grow large)' $c.datos.Tag $tema 'Database, settings, certificate and logs.'
+    $est['general.ruta_datos'] = Add-FilaFormulario $tabla 'Data folder (can grow large)' $c.datos.Tag $tema 'History, settings, certificate and logs.'
     $est['general.ruta_logs'] = New-Object System.Windows.Forms.Label
 
     $pagina = New-PaginaAsistente $v
     $pagina.Controls.Add($tabla)
     Initialize-Asistente $v @(@{ Nombre = 'Settings'; Panel = $pagina; Boton = 'Install' }) `
-        -PasosFinales @(@{ Nombre = 'Certificate'; Panel = (New-PaginaCertificado $v); Boton = 'Save certificate' })
+        -PasosFinales @(@{ Nombre = 'Certificate'; Panel = (New-PaginaCertificado $v); Boton = 'Save certificate' },
+            @{ Nombre = 'Finish'; Panel = (New-PaginaFinal $v); Boton = '' })
 
     $script:c = $c; $script:est = $est; $script:v = $v; $script:temp = $temp; $script:tema = $tema
 
@@ -346,7 +366,7 @@ function Show-VentanaInstalador {
 if (-not (Test-Path -LiteralPath $script:Exe)) {
     $rc = Invoke-DesdeClon -Rol 'backend' -Script $script:ScriptPropio -Scripts @($script:ScriptPropio, $script:ScriptDesinstalar) -Parametros $PSBoundParameters
     if ($null -ne $rc) { exit $rc }
-    Write-Error "$script:Exe not found. Run this script from the unzipped package or from a clone of the repository."
+    Write-Error "$script:Exe not found. Get a complete copy of the repository."
     exit 2
 }
 if ($Silencioso -or $Reinstalar) { exit (Invoke-ModoSilencioso) }

@@ -120,7 +120,7 @@ public sealed partial class ComandosDetector(EntornoComando entorno)
             s.Error("backend", e.Message);
             return CodigoSalida.ErrorEjecucion;
         }
-        var mensaje = $"Central server {host}:{puerto}: certificate fingerprint {huella} (it will be pinned on install: trust on first use).";
+        var mensaje = $"Certificate fingerprint of {host}:{puerto}: {huella}. The detector will trust only this certificate.";
         if (a.Json)
         {
             entorno.Consola.EscribirLinea(JsonSerializer.Serialize(new Dictionary<string, string>
@@ -140,7 +140,7 @@ public sealed partial class ComandosDetector(EntornoComando entorno)
     {
         if (r.Rol != Respuestas.Detector)
         {
-            s.Error("general.rol", "This installer is for the detector. The role in the answers file must be 'detector'.");
+            s.Error("general.rol", "The answers file must have rol=detector.");
             return Task.FromResult(CodigoSalida.ErrorValidacion);
         }
         return a.Comando switch
@@ -206,8 +206,7 @@ public sealed partial class ComandosDetector(EntornoComando entorno)
         if (instalacionNueva && ValidadorRespuestas.NombreServicioValido(r.NombreServicio)
             && entorno.Servicios.Estado(r.NombreServicio) != EstadoServicio.NoExiste)
         {
-            yield return Hallazgo.Error("instalacion", $"The detector is already installed ({r.NombreServicio}). " +
-                $"Run {ScriptDesinstalar} first. It keeps the data unless you ask it to delete it.");
+            yield return Hallazgo.Error("instalacion", $"Already installed. Run {ScriptDesinstalar} first.");
         }
         foreach (var h in ValidadorRespuestas.CarpetasAjenas(r))
         {
@@ -228,8 +227,7 @@ public sealed partial class ComandosDetector(EntornoComando entorno)
         ValidarEmitiendo(r, s, todos: true, instalacionNueva: true);
         if (ValidadorRespuestas.CarpetaAbsolutaValida(r.RutaDatos) && DatosConservados(RutasDetector.Desde(r)))
         {
-            s.Aviso("datos", $"Existing data found in {r.RutaDatos}. It will be reused, including the saved token. " +
-                             "To start clean, uninstall and delete the data first.");
+            s.Aviso("datos", "Existing data and token will be reused.");
         }
         if (int.TryParse(r.ApiPuerto, out var api) && entorno.Sonda.Escucha(api)
             && entorno.Servicios.Estado(r.NombreServicio) == EstadoServicio.NoExiste)
@@ -251,20 +249,20 @@ public sealed partial class ComandosDetector(EntornoComando entorno)
     {
         if (!ValidarEmitiendo(r, s, todos: false, instalacionNueva: true))
         {
-            s.Error("init", "Nothing was changed. Fix the errors above.");
+            s.Error("init", "Nothing was changed.");
             return CodigoSalida.ErrorValidacion;
         }
         var rutas = RutasDetector.Desde(r);
 
-        s.Inicio("carpetas", "Creating folders (SYSTEM and Administrators only).");
+        s.Inicio("carpetas", "Creating folders.");
         foreach (var carpeta in new[] { rutas.Instalacion, rutas.Datos, rutas.Logs })
         {
             entorno.Fs.CrearDirectorio(carpeta);
             entorno.Fs.RestringirAcceso(carpeta);
         }
-        s.Ok("carpetas", $"Folders created: {rutas.Instalacion} and {rutas.Datos}.");
+        s.Ok("carpetas", "Folders created.");
 
-        s.Inicio("config", $"Writing {rutas.Config}.");
+        s.Inicio("config", "Writing the configuration.");
         var cfg = entorno.Fs.ExisteFichero(rutas.Config) ? DetectorConfig.Leer(entorno.Fs.LeerTexto(rutas.Config)) : new DetectorConfig();
         ConfigDesdeRespuestas.Aplicar(cfg, r, rutas);
         entorno.Fs.EscribirTexto(rutas.Config, cfg.Serializar());

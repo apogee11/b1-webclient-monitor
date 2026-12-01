@@ -1,8 +1,8 @@
 # Operations guide
 
-Installation itself is covered by the [installation manual](Installation-Manual.pdf).
+Installation: [installation manual](Installation-Manual.pdf).
 
-In this guide `<inst>` is the install folder (default `C:\Program Files\Seidor\B1WebClientMonitor\{ServidorCentral|Detector}`). The product has no `.exe` of its own: each assembly is run with the bundled Microsoft runtime.
+In this guide `<inst>` is the install folder (default `C:\Program Files\Seidor\B1WebClientMonitor\{ServidorCentral|Detector}`). Commands run with the bundled runtime:
 
 ```powershell
 & "<inst>\runtime\dotnet.exe" "<inst>\app\B1Monitor.Backend.dll" <subcommand> ...      # or B1Monitor.Detector.dll
@@ -22,27 +22,27 @@ In this guide `<inst>` is the install folder (default `C:\Program Files\Seidor\B
 
 ## Signatures and antivirus
 
-The package contains only managed assemblies plus Microsoft's .NET runtime; the only `.exe` is `runtime\dotnet.exe`, and every native binary has a valid Microsoft signature. SQLite is Windows' own `winsqlite3.dll`. The `.ps1` scripts and the product's managed `.dll` files are **not signed**.
+The only `.exe` is Microsoft's signed `runtime\dotnet.exe`. The `.ps1` scripts and the product's `.dll` files are **not signed**.
 
 - Downloaded files may be blocked: `Get-ChildItem -Recurse . | Unblock-File`.
 - Run scripts directly from PowerShell: `.\<script>.ps1`.
 - A behavioural antivirus may flag a `dotnet.exe` running from `Program Files\Seidor`, or raw sockets (only with `-ConSniffer`). `verify-install.ps1` checks the runtime signatures.
-- The installers only register the scheduled task; they create no firewall rule. Task names and folders are validated, so an SAP task or service is never touched.
+- The installers create no firewall rule.
 
 ## Installer options
 
-Both installers open a window. They also run unattended (`-Silencioso`), accept answer files (`-Respuestas`), and the detector takes `-Backend https://server:port`.
+Both installers accept `-Silencioso` (unattended) and `-Respuestas <file>`. The detector also takes `-Backend https://server:port`.
 
 ## Updating
 
-There is no live update: reinstall with `-Reinstalar`, which keeps the data.
+Reinstall with `-Reinstalar`. Data is kept.
 
 1. Back up the data folders (see Backups). There is no automatic rollback.
-2. `git pull`, then update the **central server first**: `...-central-server.ps1 -Reinstalar` (same `-Respuestas` / `-ClaveAlta` as before, if used). Database, settings and certificate are reused.
-3. Then **each detector**: `...-services.ps1 -Backend https://server:port -Reinstalar`. Its token is kept.
+2. `git pull`, then update the **central server first**: `...-central-server.ps1 -Reinstalar` (same `-Respuestas` / `-ClaveAlta` as before, if used). 
+3. Then **each detector**: `...-services.ps1 -Backend https://server:port -Reinstalar`. 
 4. Run `verify-install.ps1` and check that the detectors show as online.
 
-The central server accepts detectors of the current and previous version, so not everything has to be updated at once.
+The central server also accepts detectors of the previous version.
 
 ## Detector registration
 
@@ -70,7 +70,7 @@ Options: `--ttl 24h|90m|7d|<seconds>` (10 minutes to 7 days), `--etiqueta <text>
 
 ## Trusting the certificate in browsers
 
-The central server always creates its own self-signed certificate; you cannot supply another one. To remove the browser warning, import its public part (`.cer`, no private key) on each computer that opens the web UI: double-click it, **Install Certificate**, **Local Machine**, store **Trusted Root Certification Authorities**. Or, as administrator: `Import-Certificate -FilePath <file>.cer -CertStoreLocation Cert:\LocalMachine\Root`.
+The certificate is always self-signed; you cannot supply your own. On each computer that opens the web UI, import the `.cer` as administrator: double-click it, **Install Certificate**, **Local Machine**, store **Trusted Root Certification Authorities**. Or: `Import-Certificate -FilePath <file>.cer -CertStoreLocation Cert:\LocalMachine\Root`.
 
 Get the file from:
 

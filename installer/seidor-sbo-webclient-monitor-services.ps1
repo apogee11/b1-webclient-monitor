@@ -124,7 +124,7 @@ function Invoke-InstalacionDetector {
         if (-not $tokenPrevio) {
             $res = Invoke-ExeMonitor -Exe $exe -Argumentos @('probar-backend', '--respuestas', $Ini, '--json') -AlEvento $Pinta
             if ($res.Codigo -ne 0 -and $res.Codigo -ne 3) {
-                & $Pinta ([pscustomobject]@{ paso = 'instalacion'; estado = 'error'; mensaje = 'The central server rejected the connection or the key. Nothing was installed.' })
+                & $Pinta ([pscustomobject]@{ paso = 'instalacion'; estado = 'error'; mensaje = 'The central server rejected the connection or the key.' })
                 $script:ProbarFallo = $true
                 throw 'Connection test failed.'
             }
@@ -173,7 +173,7 @@ function Invoke-ReinstalarPrevio {
     $hay = (Test-Path -LiteralPath $iniPrevio) -or (Test-TareaProgramada $Valores.general.nombre_servicio)
     if (-not $hay) { return 0 }
     if (-not (Test-Path -LiteralPath $desinst)) { $desinst = Join-Path $PSScriptRoot $script:ScriptDesinstalar }
-    Write-EventoPaso ([pscustomobject]@{ paso = 'reinstalar'; estado = 'inicio'; mensaje = 'Found an existing install. Removing it and keeping the data.' })
+    Write-EventoPaso ([pscustomobject]@{ paso = 'reinstalar'; estado = 'inicio'; mensaje = 'Removing the existing install. Data is kept.' })
     $args2 = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$desinst`"", '-Silencioso')
     if (Test-Path -LiteralPath $iniPrevio) { $args2 += @('-Respuestas', "`"$iniPrevio`"") }
     $p = Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $args2 -Wait -PassThru -NoNewWindow
@@ -218,7 +218,7 @@ function Invoke-ModoSilencioso {
             $a = Invoke-ExeMonitor -Exe $script:Exe -Argumentos @('analizar-cadena', '--cadena-stdin', '--json') -Entrada $texto
             $ev = @($a.Eventos | Where-Object { $_.paso -eq 'cadena' }) | Select-Object -First 1
             if ($a.Codigo -ne 0 -or -not $ev) {
-                Write-EventoPaso ([pscustomobject]@{ paso = 'cadena'; estado = 'error'; mensaje = $(if ($ev) { $ev.mensaje } else { 'Could not parse the connection string.' }) })
+                Write-EventoPaso ([pscustomobject]@{ paso = 'cadena'; estado = 'error'; mensaje = $(if ($ev) { $ev.mensaje } else { 'Invalid connection string.' }) })
                 return 1
             }
             $inicial.Valores.backend.host = [string]$ev.host; $inicial.Valores.backend.puerto = [string]$ev.puerto
@@ -282,7 +282,7 @@ function Invoke-ValidacionVentana {
         $campo = $(if ($fila.Tag -eq 'nodo') { "nodos_sl.$($fila.Cells['puerto'].Value)" } else { "servicios.$($fila.Cells['servicio'].Value)" })
         $ev = @($r.Sueltos | Where-Object { $_.paso -eq $campo } | Sort-Object { @('error', 'aviso', 'ok').IndexOf([string]$_.estado) }) | Select-Object -First 1
         $usada = ($fila.Cells['usar'].Value -eq $true)
-        $fila.Cells['estado'].Value = $(if (-not ($usada -and $ev)) { '' } elseif ($ev.estado -eq 'ok') { "$([char]0x2714) Listening" } else { $ev.mensaje })
+        $fila.Cells['estado'].Value = $(if (-not ($usada -and $ev)) { '' } elseif ($ev.estado -eq 'ok') { 'Listening' } else { $ev.mensaje })
         if ($ev) { $fila.Cells['estado'].Style.ForeColor = Get-ColorNivel $script:tema $ev.estado }
     }
     if ($script:est['backend.host'].Tag -eq 'ok') { $script:est['backend.host'].Text = '' }
@@ -321,7 +321,7 @@ function Invoke-ProbarDesdeVentana {
     Reset-ConexionVentana
     if (-not $direccion.Host) {
         $et.ForeColor = Get-ColorNivel $script:tema 'error'
-        $et.Text = "$([char]0x2718) Enter the central server address first."
+        $et.Text = "$([char]0x2718) Enter the central server address."
         return
     }
     $script:btnProbar.Enabled = $false; $script:c.direccion.ReadOnly = $true
@@ -338,8 +338,8 @@ function Invoke-ProbarDesdeVentana {
             $res = Invoke-ExeMonitor -Exe $script:ExeValidacion -Argumentos @('probar-backend', '--respuestas', $ruta, '--json')
             $ok = ($res.Codigo -eq 0 -or $res.Codigo -eq 3)
             foreach ($e in @($res.Eventos | Where-Object { $_.estado -ne 'inicio' })) {
-                $marca = switch ($e.estado) { 'ok' { [char]0x2714 } 'aviso' { '!' } default { [char]0x2718 } }
-                [void]$lineas.Add("$marca $($e.mensaje)")
+                $marca = switch ($e.estado) { 'ok' { '' } 'aviso' { '!' } default { [char]0x2718 } }
+                [void]$lineas.Add("$marca $($e.mensaje)".Trim())
             }
         }
         else {
@@ -362,10 +362,10 @@ function Invoke-InstalarDesdeVentana {
         param($pinta)
         $codigo = Invoke-InstalacionDetector -Ini $ruta -Pinta $pinta
         if ($codigo -eq 0) {
-            return @{ Correcto = $true; Titulo = 'Detector installed'; Detalle = 'The detector is running and sends events to the central server.' }
+            return @{ Correcto = $true; Titulo = 'Detector installed'; Detalle = 'The detector is running.' }
         }
         return @{ Correcto = $false; Titulo = 'Installation failed'
-            Detalle = $(if ($codigo -eq 1) { 'Nothing was installed.' } else { 'The install was undone.' }) + ' Press Back to fix the settings and try again.' }
+            Detalle = $(if ($codigo -eq 1) { 'Nothing was installed.' } else { 'The install was undone.' }) }
     }
 }
 
@@ -384,14 +384,14 @@ function Show-VentanaInstalador {
     $tabla = New-TablaFormulario
     $c.direccion = New-Object System.Windows.Forms.TextBox
     if ($val.backend.host) { $c.direccion.Text = "$($val.backend.host):$($val.backend.puerto)" }
-    $est['backend.host'] = Add-FilaFormulario $tabla 'Central server address' $c.direccion $tema 'Paste the address shown at the end of the central server install.'
+    $est['backend.host'] = Add-FilaFormulario $tabla 'Central server address' $c.direccion $tema 'Shown at the end of the central server install.'
     $est['backend.puerto'] = $est['backend.host']
     $pista = New-Object System.Windows.Forms.Label
-    $pista.Text = "Paste what the central server installer gave you, for example SERVER:8899."; $pista.AutoSize = $true
+    $pista.Text = "For example SERVER:8899"; $pista.AutoSize = $true
     $pista.ForeColor = [System.Drawing.SystemColors]::GrayText
     [void](Add-FilaFormulario $tabla '' $pista $tema)
     $c.nombre = New-Object System.Windows.Forms.TextBox; $c.nombre.Text = $val.general.nombre
-    $est['general.nombre'] = Add-FilaFormulario $tabla 'Name of this detector' $c.nombre $tema 'Name shown for this machine on the central server.'
+    $est['general.nombre'] = Add-FilaFormulario $tabla 'Name of this detector' $c.nombre $tema 'Shown in the web UI.'
     $btnProbar = New-Boton 'Test connection' 'botonProbar' $tema -Principal
     $btnProbar.Width = 170
     [void](Add-FilaFormulario $tabla '' $btnProbar $tema)
@@ -406,11 +406,11 @@ function Show-VentanaInstalador {
     $c.web = New-CampoRuta $val.general.ruta_logs_webclient
     $est['general.ruta_logs_webclient'] = Add-FilaFormulario $carpetas 'Web Client logs folder' $c.web.Tag $tema
     $c.inst = New-CampoRuta $val.general.ruta_instalacion
-    $est['general.ruta_instalacion'] = Add-FilaFormulario $carpetas 'Install folder' $c.inst.Tag $tema 'Application files only.'
+    $est['general.ruta_instalacion'] = Add-FilaFormulario $carpetas 'Install folder' $c.inst.Tag $tema 'Program files.'
     $c.datos = New-CampoRuta $val.general.ruta_datos
-    $est['general.ruta_datos'] = Add-FilaFormulario $carpetas 'Data folder (can grow large)' $c.datos.Tag $tema 'Configuration, token and logs.'
+    $est['general.ruta_datos'] = Add-FilaFormulario $carpetas 'Data folder' $c.datos.Tag $tema 'Configuration, token and logs.'
     $c.api = New-Object System.Windows.Forms.TextBox; $c.api.Text = $val.general.api_puerto
-    $est['general.api_puerto'] = Add-FilaFormulario $carpetas 'Local API port' $c.api $tema 'Only this machine can connect to it.'
+    $est['general.api_puerto'] = Add-FilaFormulario $carpetas 'Local API port' $c.api $tema 'Used on this machine only.'
     foreach ($k in 'general.ruta_logs', 'general.store_max_events', 'general.nombre_servicio', 'backend.codigo', 'backend.huella') { $est[$k] = New-Object System.Windows.Forms.Label }
 
     $grid = New-Object System.Windows.Forms.DataGridView
@@ -442,7 +442,7 @@ function Show-VentanaInstalador {
         $grid.Rows[$i].Cells['puerto'].ReadOnly = $true
     }
     $lblServicios = New-Object System.Windows.Forms.Label
-    $lblServicios.Text = "Services to watch. Service Layer nodes found on this machine: $($nodos.Count)."
+    $lblServicios.Text = "Untick services that do not run on this server."
     $lblServicios.Dock = 'Top'; $lblServicios.Height = 26; $lblServicios.TextAlign = 'BottomLeft'
     $pagina2 = New-PaginaAsistente $v -AltoMinimo 480
     $pagina2.Controls.Add($grid)
@@ -501,7 +501,7 @@ function Show-VentanaInstalador {
 if (-not (Test-Path -LiteralPath $script:Exe)) {
     $rc = Invoke-DesdeClon -Rol 'detector' -Script $script:ScriptPropio -Scripts @($script:ScriptPropio, $script:ScriptDesinstalar) -Parametros $PSBoundParameters
     if ($null -ne $rc) { exit $rc }
-    Write-Error "$script:Exe not found. Run this script from the unzipped package or from a clone of the repository."
+    Write-Error "$script:Exe not found. Get a complete copy of the repository."
     exit 2
 }
 $script:ProbarFallo = $false

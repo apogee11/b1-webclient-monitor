@@ -76,7 +76,7 @@ public sealed partial class ComandosBackend(EntornoBackend entorno)
     {
         if (r.Rol != Respuestas.Backend)
         {
-            s.Error("general.rol", "This installer is for the central server. The role in the answers file must be 'backend'.");
+            s.Error("general.rol", "The answers file must have rol=backend.");
             return Task.FromResult(CodigoSalida.ErrorValidacion);
         }
         return a.Comando switch
@@ -142,8 +142,7 @@ public sealed partial class ComandosBackend(EntornoBackend entorno)
         }
         if (ValidadorRespuestas.NombreServicioValido(r.NombreServicio) && entorno.Servicios.Estado(r.NombreServicio) != EstadoServicio.NoExiste)
         {
-            Emitir(Hallazgo.Error("instalacion", $"The central server is already installed ({r.NombreServicio}). " +
-                $"Run {ScriptDesinstalar} first. It keeps the data unless you ask it to delete it."));
+            Emitir(Hallazgo.Error("instalacion", $"Already installed. Run {ScriptDesinstalar} first."));
         }
         if (ValidadorRespuestas.CarpetaAbsolutaValida(r.RutaDatos) && !entorno.Fs.PuedeEscribir(r.RutaDatos))
         {
@@ -159,8 +158,7 @@ public sealed partial class ComandosBackend(EntornoBackend entorno)
         }
         if (ValidadorRespuestas.CarpetaAbsolutaValida(r.RutaDatos) && entorno.Fs.ExisteFichero(RutasBackend.Desde(r).BaseDatos))
         {
-            Emitir(Hallazgo.Aviso("datos", $"Existing data found in {r.RutaDatos}. It will be reused. " +
-                "To start clean, uninstall and delete the data first."));
+            Emitir(Hallazgo.Aviso("datos", "Existing data will be reused."));
         }
         return !errores;
     }
@@ -181,22 +179,22 @@ public sealed partial class ComandosBackend(EntornoBackend entorno)
     {
         if (!ValidarEmitiendo(r, s, todos: false))
         {
-            s.Error("init", "Nothing was changed. Fix the errors above.");
+            s.Error("init", "Nothing was changed.");
             return CodigoSalida.ErrorValidacion;
         }
         var rutas = RutasBackend.Desde(r);
 
-        s.Inicio("carpetas", "Creating folders (SYSTEM and Administrators only).");
+        s.Inicio("carpetas", "Creating folders.");
         foreach (var carpeta in new[] { rutas.Instalacion, rutas.Datos, rutas.Logs })
         {
             entorno.Fs.CrearDirectorio(carpeta);
             entorno.Fs.RestringirAcceso(carpeta);
         }
-        s.Ok("carpetas", $"Folders created: {rutas.Instalacion} and {rutas.Datos}.");
+        s.Ok("carpetas", "Folders created.");
 
-        s.Inicio("config", $"Writing {rutas.Config}.");
+        s.Inicio("config", "Writing the configuration.");
         EscribirConfig(r, rutas);
-        s.Ok("config", $"Configuration saved. HTTPS port {r.ServidorPuerto.Trim()}. Detectors connect to '{HostPublico(r)}'.");
+        s.Ok("config", "Configuration saved.");
 
         EscribirAjustes(r, rutas, s);
         PrepararCertificado(r, rutas, s, renovar: false, cuenta: null);
@@ -218,7 +216,7 @@ public sealed partial class ComandosBackend(EntornoBackend entorno)
     {
         if (entorno.Fs.ExisteFichero(rutas.Ajustes))
         {
-            s.Ok("ajustes", "Existing settings kept. Change them in the web UI.");
+            s.Ok("ajustes", "Existing settings kept.");
             return;
         }
         var segundos = int.Parse(r.ServidorRetencionDias, CultureInfo.InvariantCulture) * 86400L;
@@ -231,14 +229,14 @@ public sealed partial class ComandosBackend(EntornoBackend entorno)
         var host = HostPublico(r);
         var nombres = IPAddress.TryParse(host.Trim('[', ']'), out _) ? [] : new[] { host };
         var ips = IPAddress.TryParse(host.Trim('[', ']'), out _) ? new[] { host.Trim('[', ']') } : [];
-        s.Inicio("certificado", "Preparing the self-signed certificate.");
+        s.Inicio("certificado", "Preparing the certificate.");
         var anterior = entorno.Certificados.Estado(rutas.Tls).Huella;
         var (huella, caduca) = entorno.Certificados.Autofirmado(rutas.Tls, nombres, ips, cuenta, renovar);
         if (anterior is not null && anterior != huella)
         {
             s.Aviso("certificado", "The certificate changed: reinstall every detector and import the new .cer in browsers.");
         }
-        s.Ok("certificado", $"Certificate ready (self-signed, fingerprint {huella[..16]}..., expires {caduca.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}).");
+        s.Ok("certificado", $"Certificate ready, expires {caduca.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.");
     }
 
     /// <summary>

@@ -19,14 +19,14 @@ public sealed partial class ComandosBackend
     {
         if (!ValidarEmitiendo(r, s, todos: false))
         {
-            s.Error("install-service", "Nothing was installed. Fix the errors above.");
+            s.Error("install-service", "Nothing was installed.");
             return CodigoSalida.ErrorValidacion;
         }
         var rutas = RutasBackend.Desde(r);
         var requisitos = new (string Ruta, string Falta)[]
         {
-            (rutas.Dotnet, $"Private runtime {rutas.Dotnet} not found (the package 'runtime' folder)."),
-            (rutas.Dll, $"Assembly {rutas.Dll} not found."),
+            (rutas.Dotnet, $"Runtime not found: {rutas.Dotnet}."),
+            (rutas.Dll, $"File not found: {rutas.Dll}."),
             (rutas.Config, $"{rutas.Config} is missing: run 'init' first."),
         };
         var faltan = requisitos.Where(q => !entorno.Fs.ExisteFichero(q.Ruta)).ToList();
@@ -56,15 +56,15 @@ public sealed partial class ComandosBackend
             entorno.Fs.ConcederAcceso(rutas.Logs, cuenta, DerechoAcceso.Modificacion);
             entorno.Fs.ConcederAcceso(rutas.Instalacion, cuenta, DerechoAcceso.Lectura);
             entorno.Fs.ConcederAcceso(rutas.Tls, cuenta, DerechoAcceso.Lectura);
-            s.Ok("servicio", "Task created. It starts with the machine and restarts if it stops.");
+            s.Ok("servicio", "Task created.");
 
             s.Inicio("arranque", "Starting the task.");
             entorno.Servicios.Iniciar(r.NombreServicio);
             s.Ok("arranque", "Task running.");
-            s.Inicio("salud", $"Checking https://127.0.0.1:{puerto}/api/version.");
+            s.Inicio("salud", "Checking the server.");
             var version = await EsperarSaludAsync(puerto, estadoCert.Huella!, ct).ConfigureAwait(false)
-                ?? throw new InvalidOperationException("The server did not answer over HTTPS with the expected certificate in time (is another process using the port, or can the service not read the certificate?).");
-            s.Ok("salud", $"The server answers over HTTPS (version {version.Version}).");
+                ?? throw new InvalidOperationException($"The server did not answer in time. Check that no other program uses port {puerto}.");
+            s.Ok("salud", $"Server running (version {version.Version}).");
         }
         catch (Exception e) when (e is InvalidOperationException or TimeoutException or IOException or UnauthorizedAccessException)
         {
@@ -183,13 +183,13 @@ public sealed partial class ComandosBackend
         var datos = entorno.Fs.NombresEnDirectorio(rutas.Datos);
         if (datos.Count > 0 && !datos.Any(n => marcasDatos.Contains(n, StringComparer.OrdinalIgnoreCase)))
         {
-            return $"The data folder {rutas.Datos} is not empty and does not look like the central server's (no config.json, monitor.sqlite or tls): not deleted.";
+            return $"Not deleted: {rutas.Datos} does not look like the central server data folder.";
         }
         var logs = entorno.Fs.NombresEnDirectorio(rutas.Logs);
         if (!rutas.Logs.StartsWith(rutas.Datos.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)
             && logs.Any(n => !n.EndsWith(".log", StringComparison.OrdinalIgnoreCase)))
         {
-            return $"The log folder {rutas.Logs} contains something other than .log files: not deleted.";
+            return $"Not deleted: {rutas.Logs} contains files other than logs.";
         }
         return null;
     }

@@ -357,7 +357,7 @@ public class InstalacionConDoblesTests
         new AlmacenToken(e.Fs, e.Rutas.Token).Guardar(TokenDePrueba);
 
         Assert.Equal(3, await e.Ejecutar("install-service"));
-        Assert.Contains("sees no calls without it", e.Consola.Todo, StringComparison.Ordinal);
+        Assert.Contains("sees no calls until", e.Consola.Todo, StringComparison.Ordinal);
     }
 
     [Fact]

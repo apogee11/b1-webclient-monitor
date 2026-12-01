@@ -93,5 +93,5 @@ public static class Validadores
     public static Hallazgo ComprobarEscucha(string campo, int puerto, IPortProbe sonda) =>
         sonda.Escucha(puerto)
             ? Hallazgo.Ok(campo, $"Port {puerto} is listening.")
-            : Hallazgo.Aviso(campo, $"Nothing is listening on port {puerto} of this machine.");
+            : Hallazgo.Aviso(campo, $"Nothing listening on port {puerto}.");
 }

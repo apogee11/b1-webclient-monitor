@@ -147,15 +147,15 @@ public static class ValidadorRespuestas
         res.Add(puerto);
         if (puerto.Nivel == NivelValidacion.Ok && sonda.Escucha(int.Parse(r.ServidorPuerto.Trim())))
         {
-            res.Add(Hallazgo.Error("servidor.puerto", $"Port {r.ServidorPuerto.Trim()} is already in use by another process. Pick another port."));
+            res.Add(Hallazgo.Error("servidor.puerto", $"Port {r.ServidorPuerto.Trim()} is already in use. Pick another."));
         }
         if (r.ServidorHostPublico.Length > 0 && !System.Text.RegularExpressions.Regex.IsMatch(r.ServidorHostPublico, @"^[A-Za-z0-9][A-Za-z0-9._\-]*$|^\[[0-9A-Fa-f:]+\]$"))
         {
-            res.Add(Hallazgo.Error("servidor.host_publico", "Must be a machine name, a DNS name or an IP address (no spaces or slashes)."));
+            res.Add(Hallazgo.Error("servidor.host_publico", "Enter a computer name or IP address."));
         }
         if (!int.TryParse(r.ServidorRetencionDias, out var dias) || dias is < 1 or > 30)
         {
-            res.Add(Hallazgo.Error("servidor.retencion_dias", "Must be a number of days between 1 and 30 (the backend allows no more)."));
+            res.Add(Hallazgo.Error("servidor.retencion_dias", "Enter 1 to 30 days."));
         }
     }
 
@@ -168,7 +168,7 @@ public static class ValidadorRespuestas
         Requerido(res, "general.nombre_servicio", r.NombreServicio);
         if (!string.IsNullOrWhiteSpace(r.NombreServicio) && !NombreServicioValido(r.NombreServicio))
         {
-            res.Add(Hallazgo.Error("general.nombre_servicio", "Must start with 'Seidor' (or 'TestSeidor' in tests) and contain only letters, digits and '_'."));
+            res.Add(Hallazgo.Error("general.nombre_servicio", "Must start with 'Seidor' and contain only letters, digits and '_'."));
         }
     }
 
@@ -208,7 +208,7 @@ public static class ValidadorRespuestas
             // las carpetas propias (…\Seidor\B1WebClientMonitor\…) se admiten aunque quede en ellas algún fichero suelto
             .Where(c => CarpetaAbsolutaValida(c.Item2) && !c.Item2.Contains(@"\Seidor\B1WebClientMonitor\", StringComparison.OrdinalIgnoreCase)
                 && Directory.Exists(c.Item2) && TieneSoloCosasAjenas(c.Item2))
-            .Select(c => Hallazgo.Error(c.Item1, $"{c.Item2} already contains other files. Choose an empty or new folder."));
+            .Select(c => Hallazgo.Error(c.Item1, "The folder has other files. Choose an empty or new folder."));
 
     private static bool TieneSoloCosasAjenas(string ruta)
     {
@@ -246,14 +246,13 @@ public static class ValidadorRespuestas
         {
             if (CarpetaAbsolutaValida(a.Item2) && CarpetaAbsolutaValida(b.Item2) && SonIgualesOAnidadas(a.Item2, b.Item2))
             {
-                res.Add(Hallazgo.Error(b.Item1, $"Cannot be the same folder as {a.Item1}, nor inside it or contain it: " +
-                                                "deleting one (--purge) or restricting its access would affect the other."));
+                res.Add(Hallazgo.Error(b.Item1, $"Cannot be the same folder as {a.Item1}, inside it or contain it."));
             }
         }
         if (CarpetaAbsolutaValida(datos.Item2) && CarpetaAbsolutaValida(logs.Item2)
             && (Normalizar(datos.Item2).Equals(Normalizar(logs.Item2), StringComparison.OrdinalIgnoreCase) || EstaDentro(datos.Item2, logs.Item2)))
         {
-            res.Add(Hallazgo.Error(logs.Item1, "Cannot be the same folder as general.ruta_datos nor contain it (logs may go inside the data folder, not the other way round)."));
+            res.Add(Hallazgo.Error(logs.Item1, "Cannot be the same folder as general.ruta_datos or contain it."));
         }
     }
 
@@ -272,11 +271,11 @@ public static class ValidadorRespuestas
         {
             if (candidata.Equals(protegida, StringComparison.OrdinalIgnoreCase))
             {
-                return $"This is a system folder ({protegida}); use a subfolder of your own.";
+                return "This is a system folder. Use a subfolder.";
             }
             if (protegida.StartsWith(candidata + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             {
-                return $"It contains a system folder ({protegida}); use a subfolder of your own.";
+                return "Contains a system folder. Use a subfolder.";
             }
         }
         return null;

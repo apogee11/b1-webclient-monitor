@@ -36,7 +36,7 @@ public sealed partial class ComandosDetector
         {
             await cliente.ComprobarAsync(ct).ConfigureAwait(false);
             s.Ok("conexion", "The server answers and its certificate matches.");
-            s.Ok("codigo", "The registration key is valid.");
+            s.Ok("codigo", "Registration key accepted.");
         }
         catch (EnrollException e) when (e.Tipo == TipoErrorAlta.CodigoInvalido)
         {
@@ -109,7 +109,7 @@ public sealed partial class ComandosDetector
             using var respuesta = await http.GetAsync("/api/version", ct).ConfigureAwait(false);
             if (!respuesta.IsSuccessStatusCode)
             {
-                s.Ok("version", "The server does not offer /api/version (legacy backend): skipped.");
+                s.Ok("version", "Server version unknown.");
                 return;
             }
             using var doc = JsonDocument.Parse(await respuesta.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
@@ -143,7 +143,7 @@ public sealed partial class ComandosDetector
                 return "The server certificate does not match the given fingerprint.";
             }
         }
-        return $"Could not connect to the backend {r.BackendHost}:{r.BackendPuerto}. Check that it is running and that the port is open.";
+        return $"Could not connect to {r.BackendHost}:{r.BackendPuerto}. Check that the central server is running and the port is open.";
     }
 
     private static void QuitarMarcador(AlmacenToken almacen, bool creado)
@@ -164,14 +164,14 @@ public sealed partial class ComandosDetector
         var cfg = DetectorConfig.Leer(entorno.Fs.LeerTexto(rutas.Config));
         if (!string.IsNullOrEmpty(alta.Name) && alta.Name != r.Nombre)
         {
-            s.Aviso("alta", $"The central server registered this detector as '{alta.Name}' instead of '{r.Nombre}'. config.json uses that name.");
+            s.Aviso("alta", $"Registered as '{alta.Name}' instead of '{r.Nombre}'.");
             cfg.Name = alta.Name;
             entorno.Fs.EscribirTexto(rutas.Config, cfg.Serializar());
         }
         if (!string.IsNullOrEmpty(alta.IngestUrl) && !alta.IngestUrl.Equals(cfg.Push.BackendUrl, StringComparison.OrdinalIgnoreCase))
         {
-            s.Aviso("alta", $"The central server reports another address ({alta.IngestUrl}) than the configured one ({cfg.Push.BackendUrl}). " +
-                            "The configured one is kept. Edit push.backend_url in config.json if the new one is right.");
+            s.Aviso("alta", $"The central server reports a different address ({alta.IngestUrl}). Keeping {cfg.Push.BackendUrl}. " +
+                            "To change it, edit push.backend_url in config.json.");
         }
     }
 
@@ -194,7 +194,7 @@ public sealed partial class ComandosDetector
         var almacen = new AlmacenToken(entorno.Fs, rutas.Token);
         if (almacen.Leer() is not null && !a.Forzar)
         {
-            s.Aviso("alta", "A token is already saved and will be used. Use --forzar to register again.");
+            s.Aviso("alta", "Using the saved token.");
             return CodigoSalida.CorrectoConAvisos;
         }
 
@@ -255,7 +255,7 @@ public sealed partial class ComandosDetector
                   "Revoke the registration of '" + alta.Name + "' on the central server, then install again.");
             return CodigoSalida.ErrorEjecucion;
         }
-        s.Ok("alta", $"Detector '{alta?.Name ?? r.Nombre}' registered. Token saved in {rutas.Token} (SYSTEM and Administrators only).");
+        s.Ok("alta", $"Detector '{alta?.Name ?? r.Nombre}' registered.");
         if (alta is not null)
         {
             ReconciliarConRespuestaDelBackend(alta, r, rutas, s);

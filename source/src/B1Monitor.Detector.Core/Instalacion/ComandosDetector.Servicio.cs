@@ -19,14 +19,14 @@ public sealed partial class ComandosDetector
     {
         if (!ValidarEmitiendo(r, s, todos: false))
         {
-            s.Error("install-service", "Nothing was installed. Fix the errors above.");
+            s.Error("install-service", "Nothing was installed.");
             return CodigoSalida.ErrorValidacion;
         }
         var rutas = RutasDetector.Desde(r);
         var requisitos = new (string Ruta, string Falta)[]
         {
-            (rutas.Dotnet, $"Private runtime {rutas.Dotnet} not found (the package runtime folder)."),
-            (rutas.Dll, $"Assembly {rutas.Dll} not found."),
+            (rutas.Dotnet, $"Runtime not found: {rutas.Dotnet}."),
+            (rutas.Dll, $"File not found: {rutas.Dll}."),
             (rutas.Config, $"{rutas.Config} is missing: run 'init' first."),
             (rutas.Token, "The detector token is missing: run 'alta' first."),
         };
@@ -66,11 +66,11 @@ public sealed partial class ComandosDetector
             CarpetaTrabajo: Path.GetDirectoryName(rutas.Dll)));
         if (sniffer)
         {
-            s.Ok("servicio", "Task created. Runs as SYSTEM to capture network traffic (security software may flag it). Starts with the machine and restarts if it stops.");
+            s.Ok("servicio", "Task created. Runs as SYSTEM to capture network traffic. Antivirus may flag it.");
         }
         else
         {
-            s.Ok("servicio", "Task created. Runs as LOCAL SERVICE with no administrator rights and reads the Web Client logs. Starts with the machine and restarts if it stops.");
+            s.Ok("servicio", "Task created. Runs as LOCAL SERVICE.");
         }
 
         try
@@ -86,7 +86,7 @@ public sealed partial class ComandosDetector
             s.Inicio("salud", $"Checking the local API on port {r.ApiPuerto}.");
             if (!await EsperarSaludAsync(int.Parse(r.ApiPuerto), token!, nombreDetector, ct).ConfigureAwait(false))
             {
-                throw new InvalidOperationException("The detector did not answer /api/config in time (is another process using the local API port?).");
+                throw new InvalidOperationException($"The detector did not answer in time. Check that no other program uses port {r.ApiPuerto}.");
             }
             s.Ok("salud", "The detector answers.");
         }
@@ -119,12 +119,11 @@ public sealed partial class ComandosDetector
         var logsSap = cfg.WebclientLogs;
         if (!entorno.Fs.ExisteDirectorio(logsSap))
         {
-            s.Aviso("logs_webclient", $"The Web Client logs folder ({logsSap}) does not exist. The detector sees no calls without it. " +
-                                      "Fix the folder and install again.");
+            s.Aviso("logs_webclient", $"Web Client logs folder not found: {logsSap}. The detector sees no calls until you reinstall with the right folder.");
         }
         else if (entorno.Fs.CuentaPuedeLeer(logsSap, cuenta))
         {
-            s.Ok("logs_webclient", $"The service account can already read {logsSap}. Permissions unchanged.");
+            s.Ok("logs_webclient", "The Web Client logs are readable. Permissions unchanged.");
         }
         else
         {
@@ -258,12 +257,12 @@ public sealed partial class ComandosDetector
         var datos = entorno.Fs.NombresEnDirectorio(rutas.Datos);
         if (datos.Count > 0 && !datos.Any(n => marcasDatos.Contains(n, StringComparer.OrdinalIgnoreCase)))
         {
-            return $"The data folder {rutas.Datos} is not empty and does not look like the detector's (no config.json, detector.token or detector.sqlite): not deleted.";
+            return $"Not deleted: {rutas.Datos} does not look like the detector data folder.";
         }
         var logs = entorno.Fs.NombresEnDirectorio(rutas.Logs);
         if (logs.Any(n => !n.EndsWith(".log", StringComparison.OrdinalIgnoreCase)))
         {
-            return $"The log folder {rutas.Logs} contains something other than .log files: not deleted.";
+            return $"Not deleted: {rutas.Logs} contains files other than logs.";
         }
         return null;
     }

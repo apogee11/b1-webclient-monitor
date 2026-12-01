@@ -24,7 +24,7 @@ public class BackendYAltaTests
 
         Assert.Equal(0, await e.Ejecutar("probar-backend"));
         Assert.Contains("its certificate matches", e.Consola.Todo);
-        Assert.Contains("registration key is valid", e.Consola.Todo);
+        Assert.Contains("Registration key accepted", e.Consola.Todo);
         Assert.Contains("9.9.9-prueba", e.Consola.Todo);
         Assert.DoesNotContain(EscenarioInstalacion.Codigo, e.Consola.Todo);
         Assert.Equal(["/api/enroll/check"], servidor.Peticiones.Select(p => p.Ruta).ToArray());
@@ -41,7 +41,7 @@ public class BackendYAltaTests
         await using var _ = servidor;
 
         Assert.Equal(0, await e.Ejecutar("probar-backend"));
-        Assert.Contains("does not offer /api/version", e.Consola.Todo);
+        Assert.Contains("Server version unknown", e.Consola.Todo);
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public class BackendYAltaTests
         var e = new EscenarioInstalacion("127.0.0.1", servidor.Puerto, new string('b', 64));
 
         Assert.Equal(2, await e.Ejecutar("probar-backend"));
-        Assert.Contains("does not match the fingerprint", e.Consola.Todo);
+        Assert.Contains("certificate does not match", e.Consola.Todo);
         Assert.Empty(servidor.Peticiones);
     }
 
@@ -177,7 +177,7 @@ public class BackendYAltaTests
         servidor.RetryAfterSegundos = 120;
 
         Assert.Equal(2, await e.Ejecutar("alta"));
-        Assert.Contains("temporarily blocked", e.Consola.Todo);
+        Assert.Contains("Too many attempts", e.Consola.Todo);
         Assert.Contains("2 min", e.Consola.Todo);
         Assert.False(e.Fs.ExisteFichero(e.Rutas.Token));
     }
@@ -305,7 +305,7 @@ public class BackendYAltaTests
         Assert.Equal(3, await e.Ejecutar("alta"));
 
         Assert.Equal("det-sap-1-normalizado", e.ConfigEscrita().GetProperty("name").GetString());
-        Assert.Contains("registered this detector as 'det-sap-1-normalizado'", e.Consola.Todo);
+        Assert.Contains("Registered as 'det-sap-1-normalizado'", e.Consola.Todo);
     }
 
     [Fact]
@@ -318,7 +318,7 @@ public class BackendYAltaTests
 
         Assert.Equal(3, await e.Ejecutar("alta"));
 
-        Assert.Contains("reports another address", e.Consola.Todo);
+        Assert.Contains("reports a different address", e.Consola.Todo);
         Assert.Equal(antes, e.ConfigEscrita().GetProperty("push").GetProperty("backend_url").GetString());
     }
 }

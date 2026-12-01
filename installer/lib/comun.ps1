@@ -166,7 +166,7 @@ function Get-LanzadorApp {
     if (Test-Path -LiteralPath $privado) { return $privado }
     $global = Get-Command dotnet.exe -ErrorAction SilentlyContinue
     if ($global) { return $global.Source }
-    throw "Runtime not found ($privado) and no dotnet.exe on PATH. The package is incomplete."
+    throw "Runtime not found: $privado. Get a complete copy of the repository."
 }
 
 function Test-TareaProgramada {
@@ -330,6 +330,7 @@ function New-VentanaMonitor {
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
     [System.Windows.Forms.Application]::EnableVisualStyles()
+    try { [System.Windows.Forms.Application]::SetCompatibleTextRenderingDefault($false) } catch { Write-Verbose $_.Exception.Message }
     $tema = Get-TemaMonitor $CarpetaMarca
 
     $form = New-Object System.Windows.Forms.Form
@@ -391,6 +392,13 @@ function New-VentanaMonitor {
     $aviso.Padding = New-Object System.Windows.Forms.Padding 16, 0, 8, 0
     $botones.Controls.Add($aviso)
     $botones.Controls.Add($fila)
+    $ajustar = {
+        $libre = [Math]::Max(100, $aviso.Width - $aviso.Padding.Horizontal)
+        $m = [System.Windows.Forms.TextRenderer]::MeasureText($aviso.Text, $aviso.Font, (New-Object System.Drawing.Size $libre, 0), [System.Windows.Forms.TextFormatFlags]::WordBreak)
+        $botones.Height = [Math]::Max(58, $m.Height + 20)
+    }.GetNewClosure()
+    $aviso.Add_TextChanged($ajustar)
+    $aviso.Add_SizeChanged($ajustar)
 
     $contenido = New-Object System.Windows.Forms.Panel
     $contenido.Dock = 'Fill'
@@ -456,7 +464,7 @@ function Initialize-Asistente {
     $btnCopiar = New-Boton 'Copy' 'botonCopiar' $tema
     $btnCopiar.Add_Click({
         [System.Windows.Forms.Clipboard]::SetText($caja.Text)
-        $this.Text = "Copied $([char]0x2714)"
+        $this.Text = 'Copied'
     }.GetNewClosure())
     $copiar.Controls.Add($caja, 0, 0)
     $copiar.Controls.Add($btnCopiar, 1, 0)
@@ -487,10 +495,11 @@ function Show-PasoAsistente {
     $esFinal = ($Indice -gt $a.Datos + 1)
     $sigue = ($esResultado -and $a.Correcto -and $a.Pasos.Count -gt $a.Datos + 2)
     $v.BotonPrincipal.Text = $(if ($sigue) { 'Next >' } else { $a.Pasos[$Indice].Boton })
-    $v.BotonPrincipal.Visible = (-not $esResultado) -or $sigue
+    $v.BotonPrincipal.Visible = ((-not $esResultado) -or $sigue) -and -not ($esFinal -and -not $a.Pasos[$Indice].Boton)
     $v.BotonPrincipal.Enabled = $sigue -or $esFinal
     $v.BotonAtras.Visible = (($Indice -gt 0 -and $Indice -lt $a.Datos) -or ($esResultado -and -not $a.Correcto))
-    $v.BotonCerrar.Text = $(if ($esFinal) { 'Finish' } elseif ($esResultado) { 'Close' } else { 'Cancel' })
+    $termina = ($esResultado -and $a.Correcto -and -not $sigue) -or ($esFinal -and -not $a.Pasos[$Indice].Boton)
+    $v.BotonCerrar.Text = $(if ($termina) { 'Finish' } elseif ($esFinal -or $esResultado) { 'Close' } else { 'Cancel' })
     $v.BotonCerrar.Enabled = $true
     $v.Aviso.Text = ''
 }
@@ -519,8 +528,8 @@ function Invoke-InstalacionAsistente {
 
     $a.Correcto = [bool]$r.Correcto
     $a.Barra.Style = 'Continuous'; $a.Barra.Value = $(if ($a.Correcto) { 100 } else { 0 })
-    $a.Actual.Text = $(if ($a.Correcto) { 'Finished. Press Next.' } else { 'Finished with errors. Press Next.' })
-    $a.Icono.Text = [string][char]$(if ($a.Correcto) { 0x2714 } else { 0x2718 })
+    $a.Actual.Text = $(if ($a.Correcto) { 'Done.' } else { 'Failed.' })
+    $a.Icono.Text = [string][char]0x2718; $a.Icono.Visible = -not $a.Correcto
     $a.Icono.ForeColor = Get-ColorNivel $v.Tema $(if ($a.Correcto) { 'ok' } else { 'error' })
     $a.Titulo.Text = $r.Titulo
     $texto = [string]$r.Detalle
@@ -694,7 +703,7 @@ function Invoke-DesdeClon {
     $app = Join-Path $release "$Rol\app"
     $dll = $(if ($Rol -eq 'backend') { 'B1Monitor.Backend.dll' } else { 'B1Monitor.Detector.dll' })
     if (-not (Test-Path -LiteralPath (Join-Path $app $dll)) -or -not (Test-Path -LiteralPath (Join-Path $release 'runtime\dotnet.exe'))) {
-        Write-Error "The prebuilt files are missing: $release. Get a complete copy of the repository (git clone or pull). If they are still missing, ask the maintainers to run source\build\build-release.ps1 and commit the release folder."
+        Write-Error "Prebuilt files missing in $release. Get a complete copy of the repository."
         return 2
     }
     $paquete = Join-Path $raiz "artifacts\paquete-$Rol"
