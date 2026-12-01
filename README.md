@@ -27,7 +27,7 @@ Day-to-day operation (updates, certificates, backups, security, troubleshooting)
 
 | Folder | Contents |
 |---|---|
-| `installer/` | Install, uninstall and verification scripts. This is what IT runs. |
+| `installer/` | The two installers and the verification script. This is what IT runs; `lib/` holds what they depend on. |
 | `release/` | Ready-made build used by the installers. |
 | `docs/` | Installation manual and operations guide. |
 | `source/` | For developers only: source code, tests, build scripts and manual sources. |

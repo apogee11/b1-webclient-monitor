@@ -15,7 +15,14 @@ public class ContratoExeScriptTests
 {
     private const string Codigo = "AB12-CD34-EF56";
 
-    private static string[] Scripts => Directory.GetFiles(PowerShellEjecutor.CarpetaInstaladores, "*.ps1");
+    private static string[] Scripts => Directory.GetFiles(PowerShellEjecutor.CarpetaInstaladores, "*.ps1", SearchOption.AllDirectories);
+
+    [Fact]
+    public void En_la_carpeta_installer_solo_se_ve_lo_que_ejecuta_IT()
+    {
+        Assert.Equal(["seidor-sbo-webclient-monitor-central-server.ps1", "seidor-sbo-webclient-monitor-services.ps1", "verify-install.ps1"],
+            Directory.GetFiles(PowerShellEjecutor.CarpetaInstaladores).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+    }
 
     [Fact]
     public void Los_scripts_existen_y_llevan_BOM_UTF8()
@@ -64,7 +71,7 @@ public class ContratoExeScriptTests
         try
         {
             var (codigo, salida, errores) = PowerShellEjecutor.Ejecutar($$"""
-                . '{{Path.Combine(PowerShellEjecutor.CarpetaInstaladores, "comun.ps1")}}'
+                . '{{Path.Combine(PowerShellEjecutor.CarpetaLib, "comun.ps1")}}'
                 $s = [ordered]@{
                     general = [ordered]@{ rol = 'detector'; nombre = 'equipo-ñ'; ruta_datos = 'C:\Datos con espacios\Acentos áé' }
                     backend = [ordered]@{ host = 'srv'; puerto = '8899'; codigo = '{{Codigo}}'; huella = '' }
@@ -88,7 +95,7 @@ public class ContratoExeScriptTests
             var original = new Respuestas { Rol = "backend", ServidorPuerto = "18500", RutaDatos = @"C:\Datos ñ" };
             File.WriteAllText(ini, original.Escribir(), new UTF8Encoding(false));
             (codigo, salida, errores) = PowerShellEjecutor.Ejecutar($$"""
-                . '{{Path.Combine(PowerShellEjecutor.CarpetaInstaladores, "comun.ps1")}}'
+                . '{{Path.Combine(PowerShellEjecutor.CarpetaLib, "comun.ps1")}}'
                 $i = Read-IniMonitor -Ruta '{{ini}}'
                 "$(Get-IniValor $i 'general' 'rol')|$(Get-IniValor $i 'servidor' 'puerto')|$(Get-IniValor $i 'general' 'ruta_datos')|$(Get-IniValor $i 'servidor' 'no_existe')|"
                 """);
@@ -105,7 +112,7 @@ public class ContratoExeScriptTests
     public void La_direccion_que_copia_el_servidor_central_se_pega_tal_cual_en_el_detector()
     {
         var (codigo, salida, errores) = PowerShellEjecutor.Ejecutar($$"""
-            . '{{Path.Combine(PowerShellEjecutor.CarpetaInstaladores, "comun.ps1")}}'
+            . '{{Path.Combine(PowerShellEjecutor.CarpetaLib, "comun.ps1")}}'
             foreach ($t in 'SRV:18899', 'srv', ' https://srv:9000/ ', '[::1]:7000', 'srv:', '') {
                 $d = ConvertFrom-DireccionBackend $t
                 "$($d.Host)|$($d.Puerto)"
@@ -131,7 +138,7 @@ public class ContratoExeScriptTests
     public void Las_lineas_del_registro_salen_en_ingles()
     {
         var (codigo, salida, errores) = PowerShellEjecutor.Ejecutar($$"""
-            . '{{Path.Combine(PowerShellEjecutor.CarpetaInstaladores, "comun.ps1")}}'
+            . '{{Path.Combine(PowerShellEjecutor.CarpetaLib, "comun.ps1")}}'
             Format-EventoPaso ([pscustomobject]@{ paso = 'copia'; estado = 'inicio'; mensaje = 'x' })
             Format-EventoPaso ([pscustomobject]@{ paso = 'general.ruta_datos'; estado = 'aviso'; mensaje = 'y' })
             Format-EventoPaso ([pscustomobject]@{ paso = 'nodos_sl.50001'; estado = 'ok'; mensaje = 'z' })
@@ -154,7 +161,7 @@ public class ContratoExeScriptTests
             var conError = Escribir(carpeta, "error.ini", apiPuerto: "70000", servicioPuerto: "4433");
 
             var (codigo, salida, errores) = PowerShellEjecutor.Ejecutar($$"""
-                . '{{Path.Combine(PowerShellEjecutor.CarpetaInstaladores, "comun.ps1")}}'
+                . '{{Path.Combine(PowerShellEjecutor.CarpetaLib, "comun.ps1")}}'
                 $exe = '{{PowerShellEjecutor.DllDetectorCompilado}}'
                 foreach ($ini in '{{conAviso}}', '{{conError}}') {
                     $r = Invoke-ExeMonitor -Exe $exe -Argumentos @('validar', '--respuestas', $ini, '--json')
@@ -194,7 +201,7 @@ public class ContratoExeScriptTests
         var invocados = new HashSet<string>();
         foreach (var nombre in new[] { "seidor-sbo-webclient-monitor-services.ps1", "seidor-sbo-webclient-monitor-services-uninstall.ps1" })
         {
-            var texto = File.ReadAllText(Path.Combine(PowerShellEjecutor.CarpetaInstaladores, nombre));
+            var texto = File.ReadAllText(Scripts.Single(s => Path.GetFileName(s) == nombre));
             foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(texto, @"@\('([a-z-]+)',\s*'--"))
             {
                 invocados.Add(m.Groups[1].Value);
@@ -216,7 +223,7 @@ public class ContratoExeScriptTests
             var ini = Escribir(carpeta, "ok.ini", apiPuerto: PuertosLibres.Obtener().ToString(), servicioPuerto: PuertosLibres.Obtener().ToString());
             var cadena = $"b1monitor://srv-contrato:18999?v=1&fp={new string('b', 64)}&code={Codigo}";
             var (codigo, salida, errores) = PowerShellEjecutor.Ejecutar($$"""
-                . '{{Path.Combine(PowerShellEjecutor.CarpetaInstaladores, "comun.ps1")}}'
+                . '{{Path.Combine(PowerShellEjecutor.CarpetaLib, "comun.ps1")}}'
                 $exe = '{{PowerShellEjecutor.DllDetectorCompilado}}'
                 $a = Invoke-ExeMonitor -Exe $exe -Argumentos @('analizar-cadena', '--cadena-stdin', '--json') -Entrada '{{cadena}}'
                 $mala = Invoke-ExeMonitor -Exe $exe -Argumentos @('analizar-cadena', '--cadena-stdin', '--json') -Entrada 'hola'
@@ -247,7 +254,7 @@ public class ContratoExeScriptTests
         // (con la entrada en la página OEM) veía «∩╗┐b1monitor://...» y rechazaba la cadena.
         var cadena = "b1monitor://127.0.0.1:18999?v=1&fp=" + new string('a', 64) + "&code=" + Codigo;
         var (codigo, salida, errores) = PowerShellEjecutor.Ejecutar($$"""
-            . '{{Path.Combine(PowerShellEjecutor.CarpetaInstaladores, "comun.ps1")}}'
+            . '{{Path.Combine(PowerShellEjecutor.CarpetaLib, "comun.ps1")}}'
             $r = Invoke-ExeMonitor -Exe '{{PowerShellEjecutor.DllDetectorCompilado}}' -Argumentos @('analizar-cadena', '--cadena-stdin', '--json') -Entrada '{{cadena}}'
             "$($r.Codigo)|$($r.Eventos[0].host)|$($r.Eventos[0].puerto)"
             """);

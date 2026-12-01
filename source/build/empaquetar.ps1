@@ -18,7 +18,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $raiz = Split-Path -Parent $PSScriptRoot
 $artifacts = Join-Path $raiz 'artifacts'
 $instaladores = Join-Path (Split-Path -Parent $raiz) 'installer'
-$branding = Join-Path $instaladores 'assets'
+$branding = Join-Path $instaladores 'lib\assets'
 $utf8SinBom = New-Object System.Text.UTF8Encoding($false)
 
 if (-not $SinPublicar) {
@@ -70,8 +70,12 @@ function New-Paquete([string]$Nombre, [string]$App, [string[]]$Scripts, [string]
     Copy-Item -Recurse $App (Join-Path $carpeta 'app')
     Copy-Item -Recurse $runtime (Join-Path $carpeta 'runtime')
     Remove-Item (Join-Path $carpeta 'runtime/VERSION.txt') -Force -ErrorAction SilentlyContinue
-    foreach ($s in $Scripts) { Copy-Item (Join-Path $instaladores $s) $carpeta }
-    Copy-Item (Join-Path $instaladores 'comun.ps1') $carpeta
+    foreach ($s in $Scripts) {
+        $origen = Join-Path $instaladores $s
+        if (-not (Test-Path -LiteralPath $origen)) { $origen = Join-Path $instaladores "lib\$s" }
+        Copy-Item $origen $carpeta
+    }
+    Copy-Item (Join-Path $instaladores 'lib\comun.ps1') $carpeta
     Copy-Item (Join-Path $instaladores 'verify-install.ps1') $carpeta
     Copy-Item -Recurse $branding (Join-Path $carpeta 'branding')
 

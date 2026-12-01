@@ -9,7 +9,9 @@ public static class PowerShellEjecutor
 {
     public static string CarpetaInstaladores => Path.Combine(RepoPaths.Raiz, "..", "installer");
 
-    public static string CarpetaBranding => Path.Combine(RepoPaths.Raiz, "..", "installer", "assets");
+    public static string CarpetaLib => Path.Combine(CarpetaInstaladores, "lib");
+
+    public static string CarpetaBranding => Path.Combine(CarpetaLib, "assets");
 
     /// <summary>Carpeta del ensamblado del detector compilado (no es el publicado: es la salida normal de <c>dotnet build</c>).</summary>
     public static string CarpetaDetectorCompilado()

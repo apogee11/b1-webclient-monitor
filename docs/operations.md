@@ -31,7 +31,7 @@ The package contains only managed assemblies plus Microsoft's .NET runtime; the 
 
 ## Installer options
 
-Both installers open a window. They also run unattended (`-Silencioso`), accept answer files (`-Respuestas`), and the detector takes `-Backend https://server:port`. `Get-Help .\installer\<script>.ps1 -Full` lists every parameter and exit code.
+Both installers open a window. They also run unattended (`-Silencioso`), accept answer files (`-Respuestas`), and the detector takes `-Backend https://server:port`.
 
 ## Updating
 
@@ -46,7 +46,7 @@ The central server accepts detectors of the current and previous version, so not
 
 ## Detector registration
 
-**Shared key** (default, for test environments): fixed, reusable, no expiry. The central installer registers it and the detector installer presents it. The default is in `installer\comun.ps1`; change it with `-ClaveAlta` on both installers. It is not a strong secret: anyone with network access to the port who knows it can register a detector. Reinstalling a detector with the same name rotates its token.
+**Shared key** (default, for test environments): fixed, reusable, no expiry. The central installer registers it and the detector installer presents it. The default is in `installer\lib\comun.ps1`; change it with `-ClaveAlta` on both installers. It is not a strong secret: anyone with network access to the port who knows it can register a detector. Reinstalling a detector with the same name rotates its token.
 
 **One-time codes** (production), on the central server as administrator:
 

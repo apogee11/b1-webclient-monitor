@@ -14,7 +14,9 @@ param(
     [switch]$SinSniffer
 )
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'comun.ps1')
+$lib = Join-Path $PSScriptRoot 'lib'
+if (-not (Test-Path -LiteralPath $lib)) { $lib = $PSScriptRoot }
+. (Join-Path $lib 'comun.ps1')
 
 $script:Producto = 'Seidor B1 Web Client Monitor: Detector'
 $script:ExeNombre = 'app\B1Monitor.Detector.dll'

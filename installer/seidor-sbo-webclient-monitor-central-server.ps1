@@ -10,7 +10,9 @@ param(
     [switch]$Reinstalar
 )
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'comun.ps1')
+$lib = Join-Path $PSScriptRoot 'lib'
+if (-not (Test-Path -LiteralPath $lib)) { $lib = $PSScriptRoot }
+. (Join-Path $lib 'comun.ps1')
 
 $script:Producto = 'Seidor B1 Web Client Monitor: Central server'
 $script:ExeNombre = 'app\B1Monitor.Backend.dll'

@@ -687,7 +687,8 @@ function ConvertTo-TextoPlano {
 
 function Invoke-DesdeClon {
     param([Parameter(Mandatory)][string]$Rol, [Parameter(Mandatory)][string]$Script, [Parameter(Mandatory)][string[]]$Scripts, [hashtable]$Parametros = @{})
-    $raiz = Split-Path -Parent $PSScriptRoot
+    $instaladores = Split-Path -Parent $PSScriptRoot
+    $raiz = Split-Path -Parent $instaladores
     if ((Test-Path -LiteralPath (Join-Path $PSScriptRoot 'app')) -or -not (Test-Path -LiteralPath (Join-Path $raiz 'release'))) { return $null }
     $release = Join-Path $raiz 'release'
     $app = Join-Path $release "$Rol\app"
@@ -701,8 +702,11 @@ function Invoke-DesdeClon {
         & robocopy $par[0] (Join-Path $paquete $par[1]) /MIR /NFL /NDL /NJH /NJS /NP /R:5 /W:2 | Out-Null
         if ($LASTEXITCODE -ge 8) { Write-Error "robocopy failed ($LASTEXITCODE)"; return 2 }
     }
-    foreach ($s in $Scripts + 'comun.ps1') { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $s) -Destination $paquete -Force }
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'verify-install.ps1') -Destination $paquete -Force
+    foreach ($s in $Scripts + 'comun.ps1' + 'verify-install.ps1') {
+        $origen = Join-Path $PSScriptRoot $s
+        if (-not (Test-Path -LiteralPath $origen)) { $origen = Join-Path $instaladores $s }
+        Copy-Item -LiteralPath $origen -Destination $paquete -Force
+    }
     & (Join-Path $paquete $Script) @Parametros
     return $LASTEXITCODE
 }
